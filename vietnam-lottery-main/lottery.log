@@ -1,0 +1,22 @@
+2026-12-28 00:31:00,583 - INFO - Date range: 2026-12-27 to 2026-12-28
+2026-12-28 00:31:00,659 - INFO - Fetching XSMB from 2026-12-27 to 2026-12-28
+2026-12-28 00:31:00,709 - INFO - Generated dataframes with data from 2025-08-08 to 2026-12-26
+2026-12-28 00:31:00,710 - INFO - Successfully loaded existing data from data/xsmb.json
+2026-12-28 00:31:00,710 - INFO - Fetching XSMB: 2026-12-27
+2026-12-28 00:31:00,710 - INFO - Fetching URL: https://xoso.com.vn/xsmb-27-12-2026.html
+2026-12-28 00:31:01,353 - INFO - Response status: 200
+2026-12-28 00:31:01,372 - INFO - Successfully fetched data for 2026-12-27
+2026-12-28 00:31:01,372 - INFO - Fetching XSMB: 2026-12-28
+2026-12-28 00:31:01,372 - INFO - Fetching URL: https://xoso.com.vn/xsmb-28-12-2026.html
+2026-12-28 00:31:01,666 - INFO - Response status: 200
+2026-12-28 00:31:01,684 - ERROR - Could not find result table
+2026-12-28 00:31:01,684 - WARNING - No data or invalid data for XSMB on 2026-12-28
+2026-12-28 00:31:01,720 - INFO - Generated dataframes with data from 2025-08-08 to 2026-12-27
+2026-12-28 00:31:01,734 - INFO - Saved 503 results to data/xsmb.json
+2026-12-28 00:31:01,774 - INFO - Saved 503 records to data/xsmb.csv and data/xsmb.parquet
+2026-12-28 00:31:01,794 - INFO - Saved 503 records to data/xsmb-2-digits.csv and data/xsmb-2-digits.parquet
+2026-12-28 00:31:01,875 - INFO - Saved 503 records to data/xsmb-sparse.csv and data/xsmb-sparse.parquet
+2026-12-28 00:31:01,954 - INFO - Successfully saved sparse data to data/xsmb-sparse.json
+2026-12-28 00:31:01,955 - INFO - Successfully fetched 1/2 days of XSMB data
+2026-12-28 00:31:01,955 - INFO - Lottery Data Fetch Summary:
+XSMB: succeeded
