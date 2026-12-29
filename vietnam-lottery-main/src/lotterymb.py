@@ -1,6 +1,7 @@
 
 import logging
 import re
+import time
 from datetime import date
 
 import pandas as pd
@@ -13,250 +14,171 @@ logger = logging.getLogger("vietnam-lottery")
 
 
 class LotteryMB(LotteryBase):
+    MAX_RETRIES = 3
+    RETRY_DELAYS = [2, 4, 8]
+
     def __init__(self) -> None:
         super().__init__("xsmb", ResultMB, ResultMBList)
 
     def fetch(self, selected_date: date) -> ResultMB | None:
         url = f"https://xoso.com.vn/xsmb-{selected_date:%d-%m-%Y}.html"
 
-        logger.info(f"Fetching URL: {url}")
+        for attempt in range(self.MAX_RETRIES + 1):
+            logger.info(
+                f"Fetching URL: {url}, "
+                f"attempt {attempt + 1}/{self.MAX_RETRIES + 1}"
+            )
 
-        try:
-            resp = self._http.get(url)
+            try:
+                resp = self._http.get(url, timeout=(10, 30))
 
-            logger.info(f"Response status: {resp.status_code}")
+                logger.info(f"Response status: {resp.status_code}")
 
-            if resp.status_code != 200:
-                logger.error(
-                    f"Failed to fetch URL {url}, "
-                    f"status code: {resp.status_code}"
+                if resp.status_code != 200:
+                    raise ValueError(
+                        f"Failed to fetch URL {url}, "
+                        f"status code: {resp.status_code}"
+                    )
+
+                soup = BeautifulSoup(resp.text, "lxml")
+                table = soup.find("table", class_="table-result")
+
+                if not table:
+                    raise ValueError("Could not find result table")
+
+                prizes = {}
+
+                expected = {
+                    "ĐB": (1, 5),
+                    "1": (1, 5),
+                    "2": (2, 5),
+                    "3": (6, 5),
+                    "4": (4, 4),
+                    "5": (6, 4),
+                    "6": (3, 3),
+                    "7": (4, 2),
+                }
+
+                for row in table.find_all("tr"):
+                    cells = row.find_all(["td", "th"])
+
+                    if len(cells) != 2:
+                        continue
+
+                    prize_type = cells[0].get_text(strip=True)
+                    numbers = cells[1].get_text(" ", strip=True)
+
+                    logger.info(
+                        f"XSMB {selected_date} prize={prize_type} "
+                        f"raw={numbers}"
+                    )
+
+                    if prize_type not in expected:
+                        continue
+
+                    if "..." in numbers:
+                        raise ValueError(
+                            f"Incomplete data for {selected_date}: "
+                            f"{prize_type} = {numbers}"
+                        )
+
+                    number_list = re.findall(r"\d+", numbers)
+                    expected_count, expected_length = expected[prize_type]
+
+                    if len(number_list) != expected_count or any(
+                        len(n) != expected_length for n in number_list
+                    ):
+                        raise ValueError(
+                            f"Invalid prize {prize_type}: {numbers}"
+                        )
+
+                    if prize_type == "ĐB":
+                        prizes["special"] = int(number_list[0])
+
+                    elif prize_type == "1":
+                        prizes["prize1"] = int(number_list[0])
+
+                    elif prize_type == "2":
+                        prizes["prize2_1"] = int(number_list[0])
+                        prizes["prize2_2"] = int(number_list[1])
+
+                    else:
+                        for i, num in enumerate(number_list, 1):
+                            prizes[f"prize{prize_type}_{i}"] = int(num)
+
+                required_keys = [
+                    "special",
+                    "prize1",
+                    "prize2_1",
+                    "prize2_2",
+                    "prize3_1",
+                    "prize3_2",
+                    "prize3_3",
+                    "prize3_4",
+                    "prize3_5",
+                    "prize3_6",
+                    "prize4_1",
+                    "prize4_2",
+                    "prize4_3",
+                    "prize4_4",
+                    "prize5_1",
+                    "prize5_2",
+                    "prize5_3",
+                    "prize5_4",
+                    "prize5_5",
+                    "prize5_6",
+                    "prize6_1",
+                    "prize6_2",
+                    "prize6_3",
+                    "prize7_1",
+                    "prize7_2",
+                    "prize7_3",
+                    "prize7_4",
+                ]
+
+                missing_keys = [
+                    key for key in required_keys if key not in prizes
+                ]
+
+                if missing_keys:
+                    raise ValueError(
+                        f"Missing data for {selected_date}: {missing_keys}"
+                    )
+
+                result = ResultMB(
+                    date=selected_date,
+                    **prizes,
                 )
-                return None
 
-            soup = BeautifulSoup(resp.text, "lxml")
-            table = soup.find("table", class_="table-result")
-
-            if not table:
-                logger.error("Could not find result table")
-                return None
-
-            prizes = {}
-
-            for row in table.find_all("tr"):
-                cells = row.find_all(["td", "th"])
-
-                if len(cells) != 2:
-                    continue
-
-                prize_type = cells[0].get_text(strip=True)
-                numbers = cells[1].get_text(" ", strip=True)
+                self._data[result.date] = result
 
                 logger.info(
-                    f"XSMB {selected_date} prize={prize_type} "
-                    f"raw={numbers}"
+                    f"Successfully fetched XSMB {selected_date}"
                 )
 
-                if "..." in numbers:
+                return result
+
+            except Exception:
+                logger.exception(
+                    f"Error fetching XSMB for {selected_date}, "
+                    f"attempt {attempt + 1}/{self.MAX_RETRIES + 1}"
+                )
+
+                if attempt < self.MAX_RETRIES:
+                    delay = self.RETRY_DELAYS[attempt]
+
                     logger.warning(
-                        f"Incomplete data for {selected_date}: "
-                        f"{prize_type} = {numbers}"
-                    )
-                    return None
-
-                if prize_type == "ĐB":
-                    number_list = re.findall(r"\d+", numbers)
-
-                    if len(number_list) != 1 or len(number_list[0]) != 5:
-                        logger.error(f"Invalid special prize: {numbers}")
-                        return None
-
-                    prizes["special"] = int(number_list[0])
-
-                elif prize_type == "1":
-                    number_list = re.findall(r"\d+", numbers)
-
-                    if len(number_list) != 1 or len(number_list[0]) != 5:
-                        logger.error(f"Invalid prize 1: {numbers}")
-                        return None
-
-                    prizes["prize1"] = int(number_list[0])
-
-                elif prize_type == "2":
-                    number_list = re.findall(r"\d+", numbers)
-
-                    if len(number_list) != 2 or any(
-                        len(n) != 5 for n in number_list
-                    ):
-                        logger.error(f"Invalid prize 2: {numbers}")
-                        return None
-
-                    prizes["prize2_1"] = int(number_list[0])
-                    prizes["prize2_2"] = int(number_list[1])
-
-                elif prize_type == "3":
-                    number_list = re.findall(r"\d+", numbers)
-
-                    logger.info(
-                        f"XSMB {selected_date} Prize 3 RAW: {numbers}"
+                        f"Retrying {selected_date} after {delay} seconds"
                     )
 
-                    logger.info(
-                        f"XSMB {selected_date} Prize 3 PARSED: "
-                        f"{number_list}"
-                    )
+                    time.sleep(delay)
 
-                    if len(number_list) != 6 or any(
-                        len(n) != 5 for n in number_list
-                    ):
-                        logger.error(
-                            f"Invalid prize 3 count or length: {numbers}"
-                        )
-                        return None
+        logger.error(
+            f"Failed to fetch XSMB {selected_date} "
+            f"after {self.MAX_RETRIES + 1} attempts"
+        )
 
-                    for i, num in enumerate(number_list, 1):
-                        prizes[f"prize3_{i}"] = int(num)
-
-                    logger.info(
-                        f"Prize3_1={prizes['prize3_1']}, "
-                        f"Prize3_2={prizes['prize3_2']}, "
-                        f"Prize3_3={prizes['prize3_3']}, "
-                        f"Prize3_4={prizes['prize3_4']}, "
-                        f"Prize3_5={prizes['prize3_5']}, "
-                        f"Prize3_6={prizes['prize3_6']}"
-                    )
-
-                elif prize_type == "4":
-                    number_list = re.findall(r"\d+", numbers)
-
-                    if len(number_list) != 4 or any(
-                        len(n) != 4 for n in number_list
-                    ):
-                        logger.error(f"Invalid prize 4: {numbers}")
-                        return None
-
-                    for i, num in enumerate(number_list, 1):
-                        prizes[f"prize4_{i}"] = int(num)
-
-                elif prize_type == "5":
-                    number_list = re.findall(r"\d+", numbers)
-
-                    if len(number_list) != 6 or any(
-                        len(n) != 4 for n in number_list
-                    ):
-                        logger.error(f"Invalid prize 5: {numbers}")
-                        return None
-
-                    for i, num in enumerate(number_list, 1):
-                        prizes[f"prize5_{i}"] = int(num)
-
-                elif prize_type == "6":
-                    number_list = re.findall(r"\d+", numbers)
-
-                    if len(number_list) != 3 or any(
-                        len(n) != 3 for n in number_list
-                    ):
-                        logger.error(f"Invalid prize 6: {numbers}")
-                        return None
-
-                    for i, num in enumerate(number_list, 1):
-                        prizes[f"prize6_{i}"] = int(num)
-
-                elif prize_type == "7":
-                    number_list = re.findall(r"\d+", numbers)
-
-                    if len(number_list) != 4 or any(
-                        len(n) != 2 for n in number_list
-                    ):
-                        logger.error(f"Invalid prize 7: {numbers}")
-                        return None
-
-                    for i, num in enumerate(number_list, 1):
-                        prizes[f"prize7_{i}"] = int(num)
-
-            required_keys = [
-                "special",
-                "prize1",
-                "prize2_1",
-                "prize2_2",
-                "prize3_1",
-                "prize3_2",
-                "prize3_3",
-                "prize3_4",
-                "prize3_5",
-                "prize3_6",
-                "prize4_1",
-                "prize4_2",
-                "prize4_3",
-                "prize4_4",
-                "prize5_1",
-                "prize5_2",
-                "prize5_3",
-                "prize5_4",
-                "prize5_5",
-                "prize5_6",
-                "prize6_1",
-                "prize6_2",
-                "prize6_3",
-                "prize7_1",
-                "prize7_2",
-                "prize7_3",
-                "prize7_4",
-            ]
-
-            missing_keys = [
-                key for key in required_keys if key not in prizes
-            ]
-
-            if missing_keys:
-                logger.error(
-                    f"Missing data for {selected_date}: {missing_keys}"
-                )
-                return None
-
-            result = ResultMB(
-                date=selected_date,
-                special=prizes["special"],
-                prize1=prizes["prize1"],
-                prize2_1=prizes["prize2_1"],
-                prize2_2=prizes["prize2_2"],
-                prize3_1=prizes["prize3_1"],
-                prize3_2=prizes["prize3_2"],
-                prize3_3=prizes["prize3_3"],
-                prize3_4=prizes["prize3_4"],
-                prize3_5=prizes["prize3_5"],
-                prize3_6=prizes["prize3_6"],
-                prize4_1=prizes["prize4_1"],
-                prize4_2=prizes["prize4_2"],
-                prize4_3=prizes["prize4_3"],
-                prize4_4=prizes["prize4_4"],
-                prize5_1=prizes["prize5_1"],
-                prize5_2=prizes["prize5_2"],
-                prize5_3=prizes["prize5_3"],
-                prize5_4=prizes["prize5_4"],
-                prize5_5=prizes["prize5_5"],
-                prize5_6=prizes["prize5_6"],
-                prize6_1=prizes["prize6_1"],
-                prize6_2=prizes["prize6_2"],
-                prize6_3=prizes["prize6_3"],
-                prize7_1=prizes["prize7_1"],
-                prize7_2=prizes["prize7_2"],
-                prize7_3=prizes["prize7_3"],
-                prize7_4=prizes["prize7_4"],
-            )
-
-            self._data[result.date] = result
-
-            logger.info(
-                f"Successfully fetched XSMB {selected_date}"
-            )
-
-            return result
-
-        except Exception:
-            logger.exception(
-                f"Error fetching XSMB for {selected_date}"
-            )
-            return None
+        return None
 
     def generate_dataframes(self) -> None:
         if not self._data:
