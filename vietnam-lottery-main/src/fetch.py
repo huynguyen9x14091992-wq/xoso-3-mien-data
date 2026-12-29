@@ -32,6 +32,88 @@ DATA_DIR = BASE_DIR / "data"
 MAX_RETRIES = 2
 RETRY_DELAYS = [3, 6]
 
+# Public, daily-updated XSMB archive (MIT-licensed project; raw results
+# collected from Minh Ngoc). One bulk download replaces thousands of slow
+# per-day page requests for historical backfills.
+XSMB_ARCHIVE_URL = (
+    "https://raw.githubusercontent.com/khiemdoan/"
+    "vietnam-lottery-xsmb-analysis/refs/heads/main/data/xsmb.csv"
+)
+
+
+def load_xsmb_archive(lottery, dates, force=False):
+    """Load requested XSMB draws from the public full-history CSV archive.
+
+    Return requested dates covered by the archive, including non-draw days.
+    Those dates are known to have no row in the source and should not be
+    retried against the slower HTML scraper.
+    """
+    requested = sorted(set(normalize_date(d) for d in dates))
+    if not requested:
+        return set()
+
+    try:
+        archive = pd.read_csv(XSMB_ARCHIVE_URL)
+        if "date" not in archive.columns:
+            raise ValueError("XSMB archive is missing its date column")
+
+        archive["date"] = pd.to_datetime(
+            archive["date"], errors="coerce"
+        ).dt.date
+        archive = archive.dropna(subset=["date"])
+        archive = archive[
+            (archive["date"] >= requested[0])
+            & (archive["date"] <= requested[-1])
+        ]
+
+        expected_columns = set(lottery._ResultModel.model_fields) - {"date"}
+        missing_columns = expected_columns - set(archive.columns)
+        if missing_columns:
+            raise ValueError(
+                f"XSMB archive is missing columns: {sorted(missing_columns)}"
+            )
+
+        requested_set = set(requested)
+        latest_requested = requested[-1]
+        loaded = 0
+        for record in archive.to_dict(orient="records"):
+            draw_date = record.pop("date")
+            if draw_date not in requested_set:
+                continue
+            if (
+                draw_date in lottery._data
+                and not force
+                and draw_date != latest_requested
+            ):
+                continue
+
+            values = {
+                name: int(record[name])
+                for name in expected_columns
+            }
+            lottery._data[draw_date] = lottery._ResultModel(
+                date=draw_date, **values
+            )
+            loaded += 1
+
+        covered = {
+            d for d in requested
+            if archive["date"].min() <= d <= archive["date"].max()
+        } if not archive.empty else set()
+
+        logger.info(
+            "Loaded %s XSMB draw(s) from archive; archive covers %s requested date(s)",
+            loaded,
+            len(covered),
+        )
+        return covered
+
+    except Exception:
+        logger.exception(
+            "Could not load the public XSMB archive; falling back to the HTML scraper."
+        )
+        return set()
+
 
 def get_lottery(region):
     if region == "MB":
@@ -206,11 +288,28 @@ def fetch_lottery(region, dates, force=False):
         logger.warning("Không có ngày cần tải.")
         return True
 
+    archive_covered_dates = set()
+    if region == "MB":
+        archive_covered_dates = load_xsmb_archive(
+            lottery, dates, force=force
+        )
+        existing_dates = get_existing_dates(lottery)
+
     # Ngày cuối cùng trong đợt chạy được tải lại
     # để cập nhật kết quả mới nhất nếu JSON đã có ngày đó.
     latest_requested_date = dates[-1]
 
     for current_date in dates:
+
+        if current_date in archive_covered_dates:
+            if current_date in existing_dates:
+                logger.info(
+                    "Đã có dữ liệu %s trong archive XSMB, bỏ qua scraper.",
+                    current_date
+                )
+            # The archive is authoritative for its date range. Dates without
+            # a row are non-draw days, so they are not recorded as failures.
+            continue
 
         should_refetch_latest = (
             current_date == latest_requested_date
