@@ -6,6 +6,9 @@ on:
     - cron: "0 2 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -24,16 +27,20 @@ jobs:
       - name: Install dependencies
         run: pip install -r vietnam-lottery-main/requirements.txt
 
-      - name: Fetch lottery data
+      - name: Reload XSMB historical data
         run: |
           cd vietnam-lottery-main
-          python -m src.fetch
+          python -m src.fetch --region MB --all-history --end 2026-12-29
 
       - name: Commit data
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add vietnam-lottery-main/data
-          git commit -m "Update lottery data" || exit 0
+          if git diff --cached --quiet; then
+            echo "No data changes to commit"
+          else
+            git commit -m "Update lottery data"
+          fi
           git pull --rebase origin main
           git push origin main
