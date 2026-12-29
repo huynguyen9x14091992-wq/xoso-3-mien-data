@@ -18,33 +18,27 @@ class LotteryMB(LotteryBase):
 
     def fetch(self, selected_date: date) -> ResultMB | None:
         url = f"https://xoso.com.vn/xsmb-{selected_date:%d-%m-%Y}.html"
+
         logger.info(f"Fetching URL: {url}")
 
         try:
             resp = self._http.get(url)
 
+            logger.info(f"Response status: {resp.status_code}")
+
             if resp.status_code != 200:
-                logger.error(f"HTTP error: {resp.status_code}")
+                logger.error(
+                    f"Failed to fetch URL {url}, "
+                    f"status code: {resp.status_code}"
+                )
                 return None
 
             soup = BeautifulSoup(resp.text, "lxml")
             table = soup.find("table", class_="table-result")
 
             if not table:
-                logger.error("Cannot find result table")
+                logger.error("Could not find result table")
                 return None
-
-            # Số lượng và độ dài số của từng giải
-            prize_config = {
-                "ĐB": ("special", 1, 5),
-                "1": ("prize1", 1, 5),
-                "2": ("prize2", 2, 5),
-                "3": ("prize3", 6, 5),
-                "4": ("prize4", 4, 4),
-                "5": ("prize5", 6, 4),
-                "6": ("prize6", 3, 3),
-                "7": ("prize7", 4, 2),
-            }
 
             prizes = {}
 
@@ -55,60 +49,158 @@ class LotteryMB(LotteryBase):
                     continue
 
                 prize_type = cells[0].get_text(strip=True)
-                numbers_text = cells[1].get_text(" ", strip=True)
+                numbers = cells[1].get_text(" ", strip=True)
 
-                if prize_type not in prize_config:
-                    continue
-
-                if "..." in numbers_text:
-                    logger.warning(
-                        f"Incomplete result for {selected_date}: "
-                        f"{prize_type} = {numbers_text}"
-                    )
-                    return None
-
-                prize_name, expected_count, digit_length = (
-                    prize_config[prize_type]
+                logger.info(
+                    f"XSMB {selected_date} prize={prize_type} "
+                    f"raw={numbers}"
                 )
 
-                # Tách từng số, không chia chuỗi theo vị trí cố định
-                numbers_list = re.findall(r"\d+", numbers_text)
-
-                if len(numbers_list) != expected_count:
-                    logger.error(
-                        f"Invalid count for {prize_type} on {selected_date}: "
-                        f"expected {expected_count}, got {len(numbers_list)}. "
-                        f"Raw data: {numbers_text}"
+                if "..." in numbers:
+                    logger.warning(
+                        f"Incomplete data for {selected_date}: "
+                        f"{prize_type} = {numbers}"
                     )
                     return None
 
-                # Kiểm tra độ dài từng số
-                for number in numbers_list:
-                    if len(number) != digit_length:
+                if prize_type == "ĐB":
+                    number_list = re.findall(r"\d+", numbers)
+
+                    if len(number_list) != 1 or len(number_list[0]) != 5:
+                        logger.error(f"Invalid special prize: {numbers}")
+                        return None
+
+                    prizes["special"] = int(number_list[0])
+
+                elif prize_type == "1":
+                    number_list = re.findall(r"\d+", numbers)
+
+                    if len(number_list) != 1 or len(number_list[0]) != 5:
+                        logger.error(f"Invalid prize 1: {numbers}")
+                        return None
+
+                    prizes["prize1"] = int(number_list[0])
+
+                elif prize_type == "2":
+                    number_list = re.findall(r"\d+", numbers)
+
+                    if len(number_list) != 2 or any(
+                        len(n) != 5 for n in number_list
+                    ):
+                        logger.error(f"Invalid prize 2: {numbers}")
+                        return None
+
+                    prizes["prize2_1"] = int(number_list[0])
+                    prizes["prize2_2"] = int(number_list[1])
+
+                elif prize_type == "3":
+                    number_list = re.findall(r"\d+", numbers)
+
+                    logger.info(
+                        f"XSMB {selected_date} Prize 3 RAW: {numbers}"
+                    )
+
+                    logger.info(
+                        f"XSMB {selected_date} Prize 3 PARSED: "
+                        f"{number_list}"
+                    )
+
+                    if len(number_list) != 6 or any(
+                        len(n) != 5 for n in number_list
+                    ):
                         logger.error(
-                            f"Invalid number length for {prize_type}: "
-                            f"{number}, expected {digit_length} digits"
+                            f"Invalid prize 3 count or length: {numbers}"
                         )
                         return None
 
-                if expected_count == 1:
-                    prizes[prize_name] = int(numbers_list[0])
-                else:
-                    for i, number in enumerate(numbers_list, 1):
-                        prizes[f"{prize_name}_{i}"] = int(number)
+                    for i, num in enumerate(number_list, 1):
+                        prizes[f"prize3_{i}"] = int(num)
 
-            # Kiểm tra toàn bộ giải đã được lấy đủ
+                    logger.info(
+                        f"Prize3_1={prizes['prize3_1']}, "
+                        f"Prize3_2={prizes['prize3_2']}, "
+                        f"Prize3_3={prizes['prize3_3']}, "
+                        f"Prize3_4={prizes['prize3_4']}, "
+                        f"Prize3_5={prizes['prize3_5']}, "
+                        f"Prize3_6={prizes['prize3_6']}"
+                    )
+
+                elif prize_type == "4":
+                    number_list = re.findall(r"\d+", numbers)
+
+                    if len(number_list) != 4 or any(
+                        len(n) != 4 for n in number_list
+                    ):
+                        logger.error(f"Invalid prize 4: {numbers}")
+                        return None
+
+                    for i, num in enumerate(number_list, 1):
+                        prizes[f"prize4_{i}"] = int(num)
+
+                elif prize_type == "5":
+                    number_list = re.findall(r"\d+", numbers)
+
+                    if len(number_list) != 6 or any(
+                        len(n) != 4 for n in number_list
+                    ):
+                        logger.error(f"Invalid prize 5: {numbers}")
+                        return None
+
+                    for i, num in enumerate(number_list, 1):
+                        prizes[f"prize5_{i}"] = int(num)
+
+                elif prize_type == "6":
+                    number_list = re.findall(r"\d+", numbers)
+
+                    if len(number_list) != 3 or any(
+                        len(n) != 3 for n in number_list
+                    ):
+                        logger.error(f"Invalid prize 6: {numbers}")
+                        return None
+
+                    for i, num in enumerate(number_list, 1):
+                        prizes[f"prize6_{i}"] = int(num)
+
+                elif prize_type == "7":
+                    number_list = re.findall(r"\d+", numbers)
+
+                    if len(number_list) != 4 or any(
+                        len(n) != 2 for n in number_list
+                    ):
+                        logger.error(f"Invalid prize 7: {numbers}")
+                        return None
+
+                    for i, num in enumerate(number_list, 1):
+                        prizes[f"prize7_{i}"] = int(num)
+
             required_keys = [
                 "special",
                 "prize1",
-                "prize2_1", "prize2_2",
-                "prize3_1", "prize3_2", "prize3_3",
-                "prize3_4", "prize3_5", "prize3_6",
-                "prize4_1", "prize4_2", "prize4_3", "prize4_4",
-                "prize5_1", "prize5_2", "prize5_3",
-                "prize5_4", "prize5_5", "prize5_6",
-                "prize6_1", "prize6_2", "prize6_3",
-                "prize7_1", "prize7_2", "prize7_3", "prize7_4",
+                "prize2_1",
+                "prize2_2",
+                "prize3_1",
+                "prize3_2",
+                "prize3_3",
+                "prize3_4",
+                "prize3_5",
+                "prize3_6",
+                "prize4_1",
+                "prize4_2",
+                "prize4_3",
+                "prize4_4",
+                "prize5_1",
+                "prize5_2",
+                "prize5_3",
+                "prize5_4",
+                "prize5_5",
+                "prize5_6",
+                "prize6_1",
+                "prize6_2",
+                "prize6_3",
+                "prize7_1",
+                "prize7_2",
+                "prize7_3",
+                "prize7_4",
             ]
 
             missing_keys = [
@@ -117,7 +209,7 @@ class LotteryMB(LotteryBase):
 
             if missing_keys:
                 logger.error(
-                    f"Missing prizes for {selected_date}: {missing_keys}"
+                    f"Missing data for {selected_date}: {missing_keys}"
                 )
                 return None
 
@@ -154,13 +246,16 @@ class LotteryMB(LotteryBase):
 
             self._data[result.date] = result
 
-            logger.info(f"Successfully fetched XSMB {selected_date}")
-            logger.info(f"Prize 3 values: {numbers_list}")
+            logger.info(
+                f"Successfully fetched XSMB {selected_date}"
+            )
 
             return result
 
         except Exception:
-            logger.exception(f"Error fetching XSMB for {selected_date}")
+            logger.exception(
+                f"Error fetching XSMB for {selected_date}"
+            )
             return None
 
     def generate_dataframes(self) -> None:
@@ -181,7 +276,6 @@ class LotteryMB(LotteryBase):
             self._raw_data[numeric_columns].astype("int64")
         )
 
-        # 2-digit results
         self._2_digits_data = self._raw_data.copy()
 
         self._2_digits_data[numeric_columns] = (
@@ -189,7 +283,6 @@ class LotteryMB(LotteryBase):
             .apply(lambda x: x % 100)
         )
 
-        # Sparse dataframe
         sparse_records = []
 
         for record in records:
