@@ -5,110 +5,65 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lottery Analytics 3 Miền</title>
-
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#0b1120;color:#e5e7eb;
- font-family:Arial,sans-serif
-}
-header{
- background:#111827;padding:22px;
- border-bottom:1px solid #374151
-}
+body{margin:0;background:#0b1120;color:#e5e7eb;font-family:Arial,sans-serif}
+header{background:#111827;padding:22px;border-bottom:1px solid #374151}
 h1{color:#fbbf24;margin:0}
 main{padding:20px;max-width:1300px;margin:auto}
-.card{
- background:#172033;padding:18px;
- border-radius:12px;margin:12px 0;
- overflow:auto
-}
-select,input,button{
- background:#1f2937;color:white;
- border:1px solid #4b5563;padding:12px;
- border-radius:8px;margin:5px
-}
+.card{background:#172033;padding:18px;border-radius:12px;margin:12px 0;overflow:auto}
+select,input,button{background:#1f2937;color:white;border:1px solid #4b5563;padding:12px;border-radius:8px;margin:5px}
 button{background:#b45309;cursor:pointer}
 button:hover{background:#d97706}
 table{width:100%;border-collapse:collapse;min-width:500px}
-th,td{
- padding:10px;text-align:center;
- border-bottom:1px solid #374151
-}
+th,td{padding:10px;text-align:center;border-bottom:1px solid #374151}
 th{color:#fbbf24;background:#111827}
 .hot{color:#f87171;font-weight:bold}
 #status{color:#34d399}
 .result-table td{font-weight:bold;font-size:18px}
 .result-table td:first-child{font-size:14px;color:#fbbf24}
 .small{font-size:13px;color:#9ca3af}
-.tag{
- display:inline-block;background:#243149;
- padding:8px 12px;margin:4px;border-radius:5px
-}
+.tag{display:inline-block;background:#243149;padding:8px 12px;margin:4px;border-radius:5px}
 .red{color:#f87171}
 .blue{color:#60a5fa}
 .highlight{background:#713f12}
-@media(max-width:700px){
- main{padding:8px}
- header{padding:15px}
- .card{padding:12px}
-}
+@media(max-width:700px){main{padding:8px}header{padding:15px}.card{padding:12px}}
 </style>
 </head>
-
 <body>
-
 <header>
 <h1>LOTTERY ANALYTICS</h1>
 <p>Thống kê xổ số 3 miền</p>
 </header>
-
 <main>
-
 <div class="card">
 <h3>Chọn dữ liệu</h3>
-
 <select id="region">
 <option value="xsmb">Miền Bắc</option>
 <option value="xsmn">Miền Nam</option>
 <option value="xsmt">Miền Trung</option>
 </select>
-
 <label>Từ ngày</label>
 <input type="date" id="dateFrom">
-
 <label>Đến ngày</label>
 <input type="date" id="dateTo">
-
 <button onclick="loadData()">Tải dữ liệu</button>
-
 <p id="status">Chưa tải dữ liệu</p>
 </div>
 
 <div class="card">
 <h3>Chi tiết thống kê vị trí đã chọn</h3>
-
 <label>Chọn ngày</label>
 <select id="detailDate" onchange="showDetail()">
 <option value="">Chưa có dữ liệu</option>
 </select>
-
 <div id="detail"></div>
 <div id="positionInfo"></div>
 </div>
 
 <div class="card">
 <h3>Thống kê tần suất 00–99</h3>
-
-<table>
-<thead>
-<tr>
-<th>Số</th>
-<th>Số lần xuất hiện</th>
-</tr>
-</thead>
-<tbody id="stats"></tbody>
-</table>
+<table><thead><tr><th>Số</th><th>Số lần xuất hiện</th></tr></thead><tbody id="stats"></tbody></table>
 </div>
 
 <div class="card">
@@ -125,82 +80,90 @@ th{color:#fbbf24;background:#111827}
 <h3>Thống kê theo đầu - đuôi</h3>
 <div id="headTail"></div>
 </div>
-
 </main>
 
 <script>
 const OWNER = "huynhuyen9x14091992-wq";
 const REPO = "xoso-3-mien-data";
 const BRANCH = "main";
-
-const BASE =
-`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/vietnam-lottery-main/data/`;
+const BASE = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/vietnam-lottery-main/data/`;
 
 let fullData = [];
 let digitData = [];
-let currentRegion = "";
+let fullHeaderCache = [];
+let digitHeaderCache = [];
+let countsCache = Array(100).fill(0);
 
 function parseCSV(csv){
- return csv.trim().split(/\r?\n/).map(line =>
-  line.split(",").map(cell =>
-   cell.trim().replace(/^"|"$/g,"")
-  )
- );
+ const rows=[];
+ let row=[],cell="",quoted=false;
+ for(let i=0;i<csv.length;i++){
+  const c=csv[i];
+  if(c==='"'){
+   if(quoted && csv[i+1]==='"'){cell+='"';i++}
+   else quoted=!quoted;
+  }else if(c===","&&!quoted){
+   row.push(cell.trim());cell="";
+  }else if((c==="\n"||c==="\r")&&!quoted){
+   if(c==="\r"&&csv[i+1]==="\n")i++;
+   row.push(cell.trim());cell="";
+   if(row.some(x=>x!==""))rows.push(row);
+   row=[];
+  }else cell+=c;
+ }
+ if(cell!==""||row.length){
+  row.push(cell.trim());
+  if(row.some(x=>x!==""))rows.push(row);
+ }
+ return rows;
 }
 
-function pad2(n){
- return String(n).padStart(2,"0");
+function pad2(n){return String(n).padStart(2,"0")}
+
+async function fetchCSV(file){
+ const urls=[
+  BASE+file,
+  `https://cdn.jsdelivr.net/gh/${OWNER}/${REPO}@${BRANCH}/vietnam-lottery-main/data/${file}`
+ ];
+ let lastError="";
+ for(const url of urls){
+  try{
+   const response=await fetch(url,{cache:"no-store"});
+   if(!response.ok)throw new Error("HTTP "+response.status);
+   const text=await response.text();
+   if(!text||text.trim().startsWith("<"))throw new Error("File không phải CSV");
+   return text;
+  }catch(e){lastError=e.message}
+ }
+ throw new Error(file+" ("+lastError+")");
 }
 
 async function loadData(){
-
- currentRegion = document.getElementById("region").value;
-
- const fromDate = document.getElementById("dateFrom").value;
- const toDate = document.getElementById("dateTo").value;
-
- const status = document.getElementById("status");
- status.textContent = "Đang tải dữ liệu...";
-
+ const region=document.getElementById("region").value;
+ const from=document.getElementById("dateFrom").value;
+ const to=document.getElementById("dateTo").value;
+ const status=document.getElementById("status");
+ status.textContent="Đang tải dữ liệu...";
  try{
+  const [fullCSV,digitCSV]=await Promise.all([
+   fetchCSV(region+".csv"),
+   fetchCSV(region+"-2-digits.csv")
+  ]);
+  const fullRows=parseCSV(fullCSV);
+  const digitRows=parseCSV(digitCSV);
+  if(fullRows.length<2||digitRows.length<2)throw new Error("CSV không có dữ liệu");
 
-  const fullResponse = await fetch(BASE + currentRegion + ".csv");
+  fullHeaderCache=fullRows[0];
+  digitHeaderCache=digitRows[0];
 
-  if(!fullResponse.ok){
-   throw new Error("Không tải được " + currentRegion + ".csv");
-  }
+  const filterDate=row=>{
+   const d=row[0];
+   return d&&(!from||d>=from)&&(!to||d<=to);
+  };
+  fullData=fullRows.slice(1).filter(filterDate);
+  digitData=digitRows.slice(1).filter(filterDate);
 
-  const fullCSV = await fullResponse.text();
-
-  const digitResponse = await fetch(BASE + currentRegion + "-2-digits.csv");
-
-  if(!digitResponse.ok){
-   throw new Error("Không tải được " + currentRegion + "-2-digits.csv");
-  }
-
-  const digitCSV = await digitResponse.text();
-
-  const fullRows = parseCSV(fullCSV);
-  const digitRows = parseCSV(digitCSV);
-
-  const fullHeader = fullRows[0];
-  const digitHeader = digitRows[0];
-
-  fullData = fullRows.slice(1).filter(row=>{
-   const date = row[0];
-   return (!fromDate || date >= fromDate) &&
-          (!toDate || date <= toDate);
-  });
-
-  digitData = digitRows.slice(1).filter(row=>{
-   const date = row[0];
-   return (!fromDate || date >= fromDate) &&
-          (!toDate || date <= toDate);
-  });
-
-  if(!fullData.length){
-   throw new Error("Không có dữ liệu trong khoảng ngày chọn");
-  }
+  if(!fullData.length)throw new Error("Không có dữ liệu trong khoảng ngày chọn");
 
   renderDateSelect();
   renderFrequency();
@@ -208,211 +171,76 @@ async function loadData(){
   renderPositionStats();
   renderHeadTail();
   showDetail();
-
-  status.textContent =
-  "Tải dữ liệu thành công! " + fullData.length + " ngày.";
-
- }catch(error){
-  status.textContent = "Lỗi tải dữ liệu: " + error.message;
+  status.textContent="Tải thành công "+fullData.length+" ngày dữ liệu.";
+ }catch(e){
+  status.textContent="Lỗi tải dữ liệu: "+e.message;
  }
 }
 
-// Chọn ngày xem kết quả
 function renderDateSelect(){
-
- const select = document.getElementById("detailDate");
-
- select.innerHTML = fullData.map(row=>
-  `<option value="${row[0]}">${row[0]}</option>`
- ).join("");
-
+ const select=document.getElementById("detailDate");
+ select.innerHTML=fullData.map(row=>`<option value="${row[0]}">${row[0]}</option>`).join("");
 }
 
-// Bảng chi tiết theo từng giải
 function showDetail(){
+ const date=document.getElementById("detailDate").value;
+ const row=fullData.find(r=>r[0]===date);
+ if(!row){document.getElementById("detail").innerHTML="Không có dữ liệu";return}
 
- const date = document.getElementById("detailDate").value;
-
- const row = fullData.find(r=>r[0]===date);
-
- if(!row){
-  document.getElementById("detail").innerHTML="Không có dữ liệu";
-  return;
+ let html='<table class="result-table"><thead><tr><th>Giải</th><th>Kết quả</th></tr></thead><tbody>';
+ for(let i=1;i<fullHeaderCache.length;i++){
+  const name=fullHeaderCache[i]||("Cột "+i);
+  const value=row[i]||"";
+  if(!value)continue;
+  html+=`<tr><td>${name}</td><td>${value}</td></tr>`;
  }
-
- const header = parseCSVFromHeader();
-
- let html = `
- <table class="result-table">
- <thead><tr><th>Giải</th><th>Kết quả</th></tr></thead>
- <tbody>
- `;
-
- const groups = {};
-
- header.forEach((name,index)=>{
-
-  if(index===0) return;
-
-  let prize = name.split("_")[0];
-
-  if(!groups[prize]) groups[prize]=[];
-
-  groups[prize].push(row[index]);
-
- });
-
- Object.keys(groups).forEach(prize=>{
-
-  html += `<tr><td>${prize.toUpperCase()}</td>
-  <td>${groups[prize].filter(Boolean).join(" &nbsp; ")}</td></tr>`;
-
- });
-
- html += "</tbody></table>";
-
+ html+='</tbody></table>';
  document.getElementById("detail").innerHTML=html;
-
- document.getElementById("positionInfo").innerHTML =
- `<p class="small">Ngày xổ số: ${date}</p>`;
-
+ document.getElementById("positionInfo").innerHTML=`<p class="small">Ngày xổ số: ${date} | Tổng số cột kết quả: ${fullHeaderCache.length-1}</p>`;
 }
 
-function parseCSVFromHeader(){
-
- if(!fullData.length) return [];
-
- return Object.keys(fullData[0]).length
- ? window.fullHeaderCache
- : [];
-}
-
-// Thống kê tần suất 00-99
 function renderFrequency(){
-
  const counts=Array(100).fill(0);
-
  digitData.forEach(row=>{
-
-  row.slice(1).forEach(value=>{
-
-   if(/^\d{1,2}$/.test(value)){
-    counts[Number(value)]++;
-   }
-
+  row.slice(1).forEach(v=>{
+   if(/^\d{1,2}$/.test(v))counts[Number(v)]++;
   });
-
  });
-
- document.getElementById("stats").innerHTML =
- counts.map((count,number)=>`
- <tr>
- <td>${pad2(number)}</td>
- <td>${count}</td>
- </tr>
- `).join("");
-
- window.countsCache=counts;
-
+ countsCache=counts;
+ document.getElementById("stats").innerHTML=counts.map((c,n)=>`<tr><td>${pad2(n)}</td><td>${c}</td></tr>`).join("");
 }
 
-// Top 10
 function renderTop10(){
-
- const counts=window.countsCache||[];
-
- const sorted=counts.map((count,number)=>({
-  number,count
- })).sort((a,b)=>b.count-a);
-
- document.getElementById("top").innerHTML =
- sorted.slice(0,10).map(x=>`
- <span class="hot tag">
- ${pad2(x.number)} (${x.count})
- </span>
- `).join("");
-
+ const sorted=countsCache.map((count,number)=>({number,count})).sort((a,b)=>b.count-a.count);
+ document.getElementById("top").innerHTML=sorted.slice(0,10).map(x=>`<span class="hot tag">${pad2(x.number)} (${x.count})</span>`).join("");
 }
 
-// Thống kê vị trí
 function renderPositionStats(){
-
- if(!fullData.length) return;
-
- const headers=window.fullHeaderCache||[];
-
  const counts={};
-
- headers.forEach((name,index)=>{
-
-  if(index===0) return;
-
-  counts[name]=0;
-
-  fullData.forEach(row=>{
-
-   if(row[index]) counts[name]++;
-
-  });
-
+ fullHeaderCache.forEach((name,index)=>{
+  if(index===0)return;
+  counts[name]=fullData.filter(row=>row[index]).length;
  });
-
  let html="<table><thead><tr><th>Vị trí</th><th>Số ngày có dữ liệu</th></tr></thead><tbody>";
-
- Object.keys(counts).forEach(name=>{
-
-  html+=`<tr><td>${name}</td><td>${counts[name]}</td></tr>`;
-
- });
-
+ Object.keys(counts).forEach(name=>html+=`<tr><td>${name}</td><td>${counts[name]}</td></tr>`);
  html+="</tbody></table>";
-
  document.getElementById("positionStats").innerHTML=html;
-
 }
 
-// Đầu - đuôi
 function renderHeadTail(){
-
- const heads=Array(10).fill(0);
- const tails=Array(10).fill(0);
-
- digitData.forEach(row=>{
-
-  row.slice(1).forEach(value=>{
-
-   if(/^\d{1,2}$/.test(value)){
-
-    const n=pad2(value);
-
-    heads[Number(n[0])]++;
-    tails[Number(n[1])]++;
-
-   }
-
-  });
-
- });
-
+ const heads=Array(10).fill(0),tails=Array(10).fill(0);
+ digitData.forEach(row=>row.slice(1).forEach(v=>{
+  if(/^\d{1,2}$/.test(v)){
+   const n=pad2(v);
+   heads[Number(n[0])]++;
+   tails[Number(n[1])]++;
+  }
+ }));
  let html="<table><thead><tr><th>Đầu</th><th>Số lần</th><th>Đuôi</th><th>Số lần</th></tr></thead><tbody>";
-
- for(let i=0;i<10;i++){
-
-  html+=`<tr>
-  <td>${i}</td><td>${heads[i]}</td>
-  <td>${i}</td><td>${tails[i]}</td>
-  </tr>`;
-
- }
-
+ for(let i=0;i<10;i++)html+=`<tr><td>${i}</td><td>${heads[i]}</td><td>${i}</td><td>${tails[i]}</td></tr>`;
  html+="</tbody></table>";
-
  document.getElementById("headTail").innerHTML=html;
-
 }
-
-// Khởi tạo dữ liệu
 </script>
-
 </body>
 </html>
