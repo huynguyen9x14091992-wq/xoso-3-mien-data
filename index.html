@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lottery Analytics 3 Miền</title>
+<style>
+body {
+  margin:0;
+  background:#0b1120;
+  color:#e5e7eb;
+  font-family:Arial,sans-serif;
+}
+header {
+  background:#111827;
+  padding:22px;
+  border-bottom:1px solid #374151;
+}
+h1 {color:#fbbf24;margin:0}
+main {padding:20px;max-width:1100px;margin:auto}
+select,input,button {
+  background:#1f2937;color:white;
+  border:1px solid #4b5563;
+  padding:12px;border-radius:8px;
+  margin:5px;
+}
+button {background:#b45309;cursor:pointer}
+.card {
+  background:#172033;
+  padding:18px;border-radius:12px;
+  margin:12px 0;
+}
+table {width:100%;border-collapse:collapse}
+th,td {padding:10px;text-align:center;border-bottom:1px solid #374151}
+th {color:#fbbf24}
+.hot {color:#f87171;font-weight:bold}
+#status {color:#34d399}
+</style>
+</head>
+<body>
+
+<header>
+<h1>LOTTERY ANALYTICS</h1>
+<p>Thống kê xổ số 3 miền</p>
+</header>
+
+<main>
+<div class="card">
+<h3>Chọn dữ liệu</h3>
+<select id="region">
+<option value="xsmb">Miền Bắc</option>
+<option value="xsmn">Miền Nam</option>
+<option value="xsmt">Miền Trung</option>
+</select>
+
+<button onclick="loadData()">Tải dữ liệu</button>
+<p id="status">Chưa tải dữ liệu</p>
+</div>
+
+<div class="card">
+<h3>Thống kê tần suất 00–99</h3>
+<table>
+<thead>
+<tr><th>Số</th><th>Số lần xuất hiện</th></tr>
+</thead>
+<tbody id="stats"></tbody>
+</table>
+</div>
+
+<div class="card">
+<h3>Top 10 số xuất hiện nhiều</h3>
+<div id="top"></div>
+</div>
+
+<script>
+const OWNER = "hu ynguyen9x14091992-wq".replaceAll(" ","");
+const REPO = "xoso-3-mien-data";
+const BRANCH = "main";
+
+async function loadData() {
+  const region = document.getElementById("region").value;
+  const url =
+    `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/vietnam-lottery-main/data/${region}-2-digits.csv`;
+
+  document.getElementById("status").textContent = "Đang tải...";
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Không tải được CSV");
+
+    const csv = await response.text();
+    const rows = csv.trim().split(/\r?\n/);
+    const counts = Array(100).fill(0);
+
+    rows.slice(1).forEach(row => {
+      const cells = row.split(",");
+      cells.slice(1).forEach(cell => {
+        const value = cell.trim().replace(/^"|"$/g,"");
+        if (/^\d{1,2}$/.test(value)) {
+          counts[Number(value)]++;
+        }
+      });
+    });
+
+    const sorted = counts
+      .map((count, number) => ({number, count}))
+      .sort((a,b) => b.count - a.count);
+
+    document.getElementById("stats").innerHTML =
+      counts.map((count,number) =>
+        `<tr><td>${String(number).padStart(2,"0")}</td>
+        <td>${count}</td></tr>`
+      ).join("");
+
+    document.getElementById("top").innerHTML =
+      sorted.slice(0,10).map(x =>
+        `<span class="hot">${String(x.number).padStart(2,"0")}
+        (${x.count})</span> `
+      ).join("");
+
+    document.getElementById("status").textContent =
+      "Tải dữ liệu thành công!";
+
+  } catch(error) {
+    document.getElementById("status").textContent =
+      "Lỗi: " + error.message;
+  }
+}
+</script>
+</main>
+</body>
+</html>
