@@ -8,7 +8,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: xsmb-historical-fetch
+  group: xsmb-data-update
   cancel-in-progress: false
 
 jobs:
