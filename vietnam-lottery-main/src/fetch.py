@@ -2,270 +2,242 @@
 import argparse
 import logging
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
-import json
 
 import pandas as pd
 
 from .lotterymb import LotteryMB
 from .lotterymn import LotteryMN
 from .lotterymt import LotteryMT
-from .lottery_base import LotteryBase
+
+logger = logging.getLogger("vietnam-lottery")
 
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
-        logging.FileHandler("lottery.log", mode="w"),
         logging.StreamHandler()
     ]
 )
 
-logger = logging.getLogger("vietnam-lottery")
+
+def parse_date(date_str):
+    try:
+        return datetime.strptime(date_str, "%Y-%m-%d").date()
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            "Ngày phải có định dạng YYYY-MM-DD"
+        )
 
 
-def _fetch_lottery_data(
-    lottery_instance: LotteryBase,
-    lottery_type: str,
-    start_date: date,
-    end_date: date,
-    force: bool = False
-) -> bool:
+def get_latest_saved_date(region):
+    csv_file = Path("data") / f"xs{region.lower()}.csv"
 
-    logger.info(
-        f"Fetching {lottery_type} from {start_date} to {end_date}"
-    )
+    if not csv_file.exists():
+        return None
 
     try:
-        lottery_instance.load()
+        df = pd.read_csv(csv_file)
 
-        delta = (end_date - start_date).days + 1
-        success_count = 0
-        updated_count = 0
+        if "date" not in df.columns or df.empty:
+            return None
 
-        for i in range(delta):
-            selected_date = start_date + timedelta(days=i)
+        dates = pd.to_datetime(df["date"], errors="coerce").dropna()
 
-            if selected_date in lottery_instance._data and not force:
-                logger.info(
-                    f"Data for {lottery_type} on {selected_date} "
-                    f"already exists. Skipping."
-                )
-                success_count += 1
-                continue
+        if dates.empty:
+            return None
 
-            try:
-                logger.info(
-                    f"Fetching {lottery_type}: {selected_date}"
-                )
-
-                result = lottery_instance.fetch(selected_date)
-
-                if result:
-                    success_count += 1
-                    updated_count += 1
-
-                    logger.info(
-                        f"Updated {lottery_type} for {selected_date}"
-                    )
-                else:
-                    logger.warning(
-                        f"No valid data for {lottery_type} "
-                        f"on {selected_date}"
-                    )
-
-            except Exception:
-                logger.exception(
-                    f"Error fetching {lottery_type} "
-                    f"for {selected_date}"
-                )
-
-        if success_count > 0:
-            lottery_instance.generate_dataframes()
-            lottery_instance.dump()
-            lottery_instance.generate_and_dump_sparse_json()
-
-            logger.info(
-                f"Successfully processed {success_count}/{delta} "
-                f"days of {lottery_type}"
-            )
-
-            logger.info(
-                f"Actually fetched and updated: {updated_count} days"
-            )
-
-            return True
-
-        logger.error(f"No valid {lottery_type} data fetched")
-        return False
+        return dates.max().date()
 
     except Exception:
-        logger.exception(
-            f"Error in {lottery_type} fetch process"
-        )
-        return False
+        logger.exception(f"Cannot read {csv_file}")
+        return None
 
 
-def parse_date(date_str: str) -> date:
+def get_earliest_saved_date(region):
+    csv_file = Path("data") / f"xs{region.lower()}.csv"
+
+    if not csv_file.exists():
+        return None
+
     try:
-        return datetime.strptime(
-            date_str, "%Y-%m-%d"
-        ).date()
+        df = pd.read_csv(csv_file)
 
-    except ValueError as e:
-        raise argparse.ArgumentTypeError(
-            f"Invalid date format: {e}. Use YYYY-MM-DD"
-        )
+        if "date" not in df.columns or df.empty:
+            return None
+
+        dates = pd.to_datetime(df["date"], errors="coerce").dropna()
+
+        if dates.empty:
+            return None
+
+        return dates.min().date()
+
+    except Exception:
+        logger.exception(f"Cannot read {csv_file}")
+        return None
 
 
-def get_date_range(args: argparse.Namespace) -> tuple[date, date]:
-
-    start_date = args.start
-    end_date = args.end
-
-    if end_date is None:
-        tz = ZoneInfo("Asia/Ho_Chi_Minh")
-        now = datetime.now(tz)
-        end_date = now.date()
-
-        logger.info(f"Current time in Vietnam: {now.time()}")
-
-    if start_date is None:
-
-        data_file = "data/xsmb.csv"
-
-        if args.region:
-            region_code = args.region.lower()
-            data_file = f"data/xs{region_code}.csv"
-
-        try:
-            df = pd.read_csv(data_file)
-
-            latest_date_str = df["date"].max()
-
-            latest_date = datetime.strptime(
-                latest_date_str, "%Y-%m-%d"
-            ).date()
-
-            if latest_date < end_date:
-                start_date = latest_date + timedelta(days=1)
-            else:
-                start_date = end_date
-
-        except (
-            FileNotFoundError,
-            pd.errors.EmptyDataError,
-            KeyError
-        ):
-            logger.warning(
-                f"Could not determine latest date from {data_file}. "
-                f"Defaulting to 7 days ago."
-            )
-
-            start_date = end_date - timedelta(days=7)
-
+def fetch_lottery(
+    lottery_instance,
+    lottery_type,
+    start_date,
+    end_date,
+    force=False
+):
     logger.info(
-        f"Date range: {start_date} to {end_date}"
+        f"Fetching {lottery_type}: {start_date} -> {end_date}"
     )
 
-    return start_date, end_date
+    lottery_instance.load()
+
+    total_days = (end_date - start_date).days + 1
+    fetched = 0
+    skipped = 0
+    failed = 0
+
+    for offset in range(total_days):
+        selected_date = start_date + timedelta(days=offset)
+
+        if selected_date in lottery_instance._data and not force:
+            logger.info(
+                f"Already exists, skipping {selected_date}"
+            )
+            skipped += 1
+            continue
+
+        logger.info(f"FETCHING DATE: {selected_date}")
+
+        try:
+            result = lottery_instance.fetch(selected_date)
+
+            if result:
+                fetched += 1
+                logger.info(f"SUCCESS: {selected_date}")
+            else:
+                failed += 1
+                logger.warning(f"FAILED: {selected_date}")
+
+        except Exception:
+            failed += 1
+            logger.exception(
+                f"Fetch exception for {selected_date}"
+            )
+
+    if fetched > 0:
+        logger.info("Generating dataframes...")
+        lottery_instance.generate_dataframes()
+
+        logger.info("Saving JSON and CSV...")
+        lottery_instance.dump()
+
+        logger.info("Saving sparse JSON...")
+        lottery_instance.generate_and_dump_sparse_json()
+
+    logger.info(
+        f"{lottery_type} SUMMARY: "
+        f"fetched={fetched}, skipped={skipped}, failed={failed}"
+    )
+
+    return failed == 0
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Vietnam Lottery Data Fetcher"
+    )
+
+    parser.add_argument(
+        "--region",
+        choices=["MB", "MN", "MT"],
+        default="MB",
+        help="Lottery region: MB, MN, MT"
+    )
+
+    parser.add_argument(
+        "--start",
+        type=parse_date,
+        help="Start date YYYY-MM-DD"
+    )
+
+    parser.add_argument(
+        "--end",
+        type=parse_date,
+        help="End date YYYY-MM-DD"
+    )
+
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite existing dates by fetching again"
+    )
+
+    parser.add_argument(
+        "--all-history",
+        action="store_true",
+        help="Reload all saved historical dates"
+    )
+
+    args = parser.parse_args()
+
+    tz = ZoneInfo("Asia/Ho_Chi_Minh")
+    today = datetime.now(tz).date()
+
+    end_date = args.end or today
+
+    if args.all_history:
+        start_date = args.start or get_earliest_saved_date(args.region)
+
+        if start_date is None:
+            parser.error(
+                "Cannot determine earliest saved date. "
+                "Please specify --start YYYY-MM-DD"
+            )
+
+        force = True
+
+    else:
+        force = args.force
+
+        if args.start:
+            start_date = args.start
+
+        else:
+            latest = get_latest_saved_date(args.region)
+
+            if latest and latest < end_date:
+                start_date = latest + timedelta(days=1)
+            elif latest:
+                start_date = end_date
+            else:
+                start_date = end_date - timedelta(days=7)
+
+    if start_date > end_date:
+        parser.error("Start date must not be after end date")
+
+    region_map = {
+        "MB": LotteryMB,
+        "MN": LotteryMN,
+        "MT": LotteryMT
+    }
+
+    lottery_instance = region_map[args.region]()
+
+    success = fetch_lottery(
+        lottery_instance,
+        f"XS{args.region}",
+        start_date,
+        end_date,
+        force=force
+    )
+
+    if not success:
+        logger.warning(
+            "Fetch completed with some failed dates. "
+            "Check logs before using the updated data."
+        )
 
 
 if __name__ == "__main__":
-
-    try:
-        parser = argparse.ArgumentParser(
-            description="Fetch lottery results for specific or all regions"
-        )
-
-        parser.add_argument(
-            "--start",
-            type=parse_date,
-            help="Start date YYYY-MM-DD"
-        )
-
-        parser.add_argument(
-            "--end",
-            type=parse_date,
-            help="End date YYYY-MM-DD"
-        )
-
-        parser.add_argument(
-            "--region",
-            type=str,
-            choices=["MB", "MN", "MT"],
-            help="Lottery region MB, MN or MT"
-        )
-
-        parser.add_argument(
-            "--force",
-            action="store_true",
-            help="Fetch and overwrite existing dates"
-        )
-
-        args = parser.parse_args()
-
-        start_date, end_date = get_date_range(args)
-
-        if start_date > end_date:
-            parser.error(
-                "Start date cannot be after end date"
-            )
-
-        region_map = {
-            "MB": ("XSMB", LotteryMB()),
-            "MN": ("XSMN", LotteryMN()),
-            "MT": ("XSMT", LotteryMT())
-        }
-
-        regions_to_process = (
-            [args.region] if args.region
-            else region_map.keys()
-        )
-
-        success = {}
-
-        for region_code in regions_to_process:
-
-            if region_code in region_map:
-
-                region_name, lottery_instance = (
-                    region_map[region_code]
-                )
-
-                status = _fetch_lottery_data(
-                    lottery_instance,
-                    region_name,
-                    start_date,
-                    end_date,
-                    force=args.force
-                )
-
-                success[region_name] = status
-
-        summary = []
-
-        for region, status in success.items():
-
-            result = "succeeded" if status else "failed"
-
-            summary.append(
-                f"{region}: {result}"
-            )
-
-        if summary:
-
-            summary_msg = (
-                "Lottery Data Fetch Summary:\n"
-                + "\n".join(summary)
-            )
-
-            logger.info(summary_msg)
-
-        else:
-            logger.info("No regions were processed.")
-
-    except Exception:
-        logger.exception(
-            "Critical error in lottery fetch process"
-        )
+    main()
