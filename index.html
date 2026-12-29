@@ -87,7 +87,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <div id="annualSpecialTable"></div>
 </div>
 <div class="card" id="special-month-grid"><h3>Bảng đặc biệt miền Bắc theo tháng</h3>
-<label>Chọn tháng</label><select id="specialMonth" onchange="renderMonthSpecialTable()">
+<label>Chọn tháng</label><select id="specialMonth">
 <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12" selected>12</option></select>
 <button type="button" onclick="renderMonthSpecialTable()">Xem kết quả</button>
 <div id="monthSpecialTable"></div></div>
@@ -221,30 +221,38 @@ function renderAnnualSpecial(){
  box.innerHTML=html;
 }
 
-
-function renderMonthSpecialTable(){
- const box=document.getElementById("monthSpecialTable"),month=Number(document.getElementById("specialMonth").value);
- if(!box||!fullData.length)return;
- if(document.getElementById("region").value!=="xsmb"){box.innerHTML="<p class='small'>Bảng này chỉ áp dụng cho xổ số miền Bắc.</p>";return;}
- const di=colIndex(fullHeaderCache,["date","ngay","ngày"]),si=colIndex(fullHeaderCache,["special","db","dacbiet","đặc biệt"]);
- if(di<0||si<0){box.innerHTML="CSV cần có cột date và special.";return;}
- let data=fullData.map(r=>({date:String(r[di]||"").trim().slice(0,10),sp:String(r[si]||"").trim()})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&x.sp);
- let years=[...new Set(data.map(x=>x.date.slice(0,4)))].sort().reverse();
- let lookup={};data.forEach(x=>{let parts=x.date.split("-");if(Number(parts[1])===month)lookup[parts[0]+"-"+Number(parts[2])]=x.sp;});
- let h=`<p style="background:#ffe39a;color:#512c60;text-align:center;padding:8px;font-weight:bold">Thống kê giải đặc biệt tháng ${month} các năm</p><div style="overflow:auto"><table class="annual-table"><thead><tr><th>Năm</th><th>Ngày</th>`;
- for(let d=1;d<=31;d++)h+=`<th>${d}</th>`;
- h+='</tr></thead><tbody>';
- years.forEach(y=>{h+=`<tr><th><a href="#" onclick="document.getElementById('annualYear').value='${y}';renderAnnualSpecial();return false">${y}</a></th><th></th>`;
- for(let d=1;d<=31;d++){let v=lookup[y+"-"+d]||"",valid=!!v;h+=`<td class="${valid?'annual-value':''}" title="${y}-${pad2(month)}-${pad2(d)}">${valid?`${v.slice(0,-2)}<span style="color:#c6262d">${v.slice(-2)}</span>`:""}</td>`;}
- h+='</tr>';});
- h+='</tbody></table></div><p class="small">Dữ liệu lấy từ CSV đã tải. Nếu chọn khoảng ngày hẹp ở phần trên, bảng chỉ hiển thị các năm/ngày nằm trong dữ liệu đó.</p>';
- box.innerHTML=h;
-}
-
 // Tự tải dữ liệu khi mở trang và tự làm mới định kỳ khi trang đang mở.
 window.addEventListener("DOMContentLoaded",()=>{
   loadData();
   // Tải lại CSV mỗi 6 giờ để nhận kết quả mới nếu nguồn đã cập nhật.
   window.setInterval(()=>loadData(),6*60*60*1000);
 });
+
+let monthSpecialAllData=null;
+async function renderMonthSpecialTable(){
+ const box=document.getElementById("monthSpecialTable"),month=Number(document.getElementById("specialMonth").value);
+ if(!box)return;
+ box.innerHTML="Đang tải dữ liệu đầy đủ các năm...";
+ try{
+  if(!monthSpecialAllData){
+   const rows=parseCSV(await fetchCSV("xsmb.csv"));
+   if(rows.length<2)throw Error("CSV miền Bắc chưa có dữ liệu.");
+   const headers=rows[0].map(x=>String(x).replace(/^\\uFEFF/,"").trim());
+   const di=colIndex(headers,["date","ngay","ngày"]),si=colIndex(headers,["special","db","dacbiet","đặc biệt"]);
+   if(di<0||si<0)throw Error("Không nhận diện được cột ngày hoặc giải đặc biệt trong xsmb.csv");
+   monthSpecialAllData=rows.slice(1).map(r=>({date:String(r[di]||"").trim().slice(0,10),sp:String(r[si]||"").trim()})).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x.date)&&x.sp);
+  }
+  const years=[...new Set(monthSpecialAllData.map(x=>x.date.slice(0,4)))].sort().reverse();
+  const lookup={};monthSpecialAllData.forEach(x=>{const [y,m,d]=x.date.split("-");if(Number(m)===month)lookup[y+"-"+Number(d)]=x.sp;});
+  let h=`<p style="background:#ffe39a;color:#512c60;text-align:center;padding:8px;font-weight:bold">Xem thống kê giải đặc biệt tháng ${month} các năm</p><div style="overflow:auto"><table class="annual-table"><thead><tr><th>Năm</th><th>Ngày</th>`;
+  for(let d=1;d<=31;d++)h+=`<th>${d}</th>`;
+  h+='</tr></thead><tbody>';
+  years.forEach(y=>{h+=`<tr><th><a href="#" onclick="document.getElementById('annualYear').value='${y}';renderAnnualSpecial();return false">${y}</a></th><th></th>`;
+   for(let d=1;d<=31;d++){const v=lookup[y+"-"+d]||"";h+=`<td class="${v?'annual-value':''}" title="${y}-${pad2(month)}-${pad2(d)}">${v?v.slice(0,-2)+'<span style="color:#c6262d">'+v.slice(-2)+'</span>':""}</td>`;}
+   h+='</tr>';});
+  h+='</tbody></table></div><p class="small">Bảng lấy toàn bộ lịch sử từ xsmb.csv, không bị giới hạn bởi bộ lọc ngày ở phần thống kê chính.</p>';
+  box.innerHTML=h;
+ }catch(e){box.innerHTML="Lỗi tải bảng tháng: "+e.message;}
+}
+
 </script></body></html>
