@@ -3,77 +3,40 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lottery Analytics 3 Miền</title>
 
 <style>
-* {box-sizing:border-box}
-body {
-  margin:0;
-  background:#0b1120;
-  color:#e5e7eb;
-  font-family:Arial,sans-serif;
-}
-header {
-  background:#111827;
-  padding:22px;
-  border-bottom:1px solid #374151;
-}
-h1 {color:#fbbf24;margin:0}
-main {padding:20px;max-width:1200px;margin:auto}
-select,input,button {
-  background:#1f2937;color:white;
-  border:1px solid #4b5563;
-  padding:12px;border-radius:8px;margin:5px;
-}
-button {background:#b45309;cursor:pointer}
-button:hover {background:#d97706}
-.card {
-  background:#172033;
-  padding:18px;border-radius:12px;margin:12px 0;
-}
-table {width:100%;border-collapse:collapse}
-th,td {
-  padding:10px;text-align:center;
-  border-bottom:1px solid #374151;
-}
-th {color:#fbbf24}
-.hot {color:#f87171;font-weight:bold}
-.cold {color:#60a5fa;font-weight:bold}
-.green {color:#34d399}
-.stat-grid {
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
-  gap:12px;
-}
-.stat-box {
-  background:#111827;
-  padding:18px;border-radius:10px;
-}
-.stat-box h2 {color:#fbbf24;margin:5px 0}
-.bar-row {
-  display:grid;
-  grid-template-columns:35px 1fr 45px;
-  gap:8px;align-items:center;margin:7px 0;
-}
-.bar {
-  background:#374151;height:15px;border-radius:5px;
-  overflow:hidden;
-}
-.bar-fill {
-  background:#f59e0b;height:100%;
-  border-radius:5px;
-}
-#status {color:#34d399}
-.table-wrap {overflow-x:auto}
-.note {color:#9ca3af;font-size:13px}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1120;color:#e5e7eb;font-family:Arial}
+header{background:#111827;padding:20px;border-bottom:1px solid #374151}
+h1{color:#fbbf24;margin:0}
+main{max-width:1200px;margin:auto;padding:15px}
+.card{background:#172033;padding:18px;border-radius:12px;margin:14px 0}
+select,input,button{background:#1f2937;color:white;border:1px solid #4b5563;padding:10px;border-radius:7px;margin:4px}
+button{background:#b45309;cursor:pointer}
+button:hover{background:#d97706}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px;text-align:center;border:1px solid #374151}
+th{color:#fbbf24;background:#111827}
+.hot{background:#7f1d1d;color:white;font-weight:bold}
+.blue{background:#1d4ed8;color:white;font-weight:bold}
+.yellow{background:#92400e;color:white;font-weight:bold}
+.red{color:#f87171;font-weight:bold}
+.small{font-size:13px;color:#9ca3af}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.number{display:inline-block;padding:9px 12px;margin:4px;background:#253149;border-radius:6px;font-weight:bold}
+.scroll{overflow-x:auto}
+.position td{min-width:50px;font-weight:bold;font-size:17px}
+#status{color:#34d399}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.card{padding:10px}.position td{font-size:14px;padding:6px}}
 </style>
 </head>
 
 <body>
 <header>
 <h1>LOTTERY ANALYTICS</h1>
-<p>Thống kê xổ số 3 miền</p>
+<p>Thống kê vị trí – tần suất – dò cầu xổ số 3 miền</p>
 </header>
 
 <main>
@@ -87,249 +50,292 @@ th {color:#fbbf24}
 <option value="xsmt">Miền Trung</option>
 </select>
 
-<select id="period">
-<option value="all">Toàn bộ dữ liệu</option>
-<option value="7">7 kỳ gần nhất</option>
-<option value="30">30 kỳ gần nhất</option>
-<option value="90">90 kỳ gần nhất</option>
-</select>
+<label>Từ ngày</label>
+<input type="date" id="start">
+
+<label>Đến ngày</label>
+<input type="date" id="end">
 
 <button onclick="loadData()">Tải dữ liệu</button>
 <p id="status">Chưa tải dữ liệu</p>
 </div>
 
 <div class="card">
-<h3>Tổng quan</h3>
-<div class="stat-grid">
-<div class="stat-box">
-<p>Số kỳ dữ liệu</p>
-<h2 id="totalDraws">0</h2>
-</div>
-<div class="stat-box">
-<p>Tổng lượt xuất hiện</p>
-<h2 id="totalHits">0</h2>
-</div>
-<div class="stat-box">
-<p>Số nóng nhất</p>
-<h2 id="hottest">--</h2>
-</div>
-<div class="stat-box">
-<p>Số lạnh nhất</p>
-<h2 id="coldest">--</h2>
-</div>
-</div>
+<h3>Chi tiết thống kê vị trí đã chọn</h3>
+<label>Chọn ngày</label>
+<select id="dateSelect" onchange="showPosition()"></select>
+
+<div class="scroll">
+<table class="position">
+<thead><tr><th>Giải</th><th>Vị trí 1</th><th>Vị trí 2</th><th>Vị trí 3</th><th>Vị trí 4</th><th>Vị trí 5</th><th>Vị trí 6</th></tr></thead>
+<tbody id="positionTable"></tbody>
+</table>
 </div>
 
-<div class="card">
-<h3>Top 10 số nóng</h3>
-<div id="topHot"></div>
-</div>
-
-<div class="card">
-<h3>Top 10 số lạnh</h3>
-<div id="topCold"></div>
+<h4>Thông tin thống kê vị trí</h4>
+<p id="positionInfo"></p>
 </div>
 
 <div class="card">
 <h3>Thống kê tần suất 00–99</h3>
-<div class="table-wrap">
+<div class="scroll">
 <table>
-<thead>
-<tr>
-<th>Số</th>
-<th>Số lần xuất hiện</th>
-<th>Tỷ lệ</th>
-<th>Gan hiện tại</th>
-</tr>
-</thead>
+<thead><tr><th>Số</th><th>Số lần xuất hiện</th></tr></thead>
 <tbody id="stats"></tbody>
 </table>
 </div>
 </div>
 
 <div class="card">
-<h3>Biểu đồ tần suất 00–99</h3>
-<div id="chart"></div>
+<h3>Top 10 số xuất hiện nhiều</h3>
+<div id="top"></div>
 </div>
 
 <div class="card">
-<h3>Cặp số đảo</h3>
-<p class="note">Thống kê tần suất hai số đảo chiều cùng xuất hiện trong dữ liệu.</p>
-<div id="reversePairs"></div>
+<h3>Top 10 số lâu chưa xuất hiện</h3>
+<div id="cold"></div>
 </div>
 
 <div class="card">
-<h3>Phân tích dữ liệu</h3>
-<p id="analysis"></p>
-<p class="note">
-Thống kê lịch sử chỉ mang tính tham khảo.
-Không thể đảm bảo dự đoán kết quả xổ số tương lai.
-</p>
+<h3>Thống kê đầu – đuôi</h3>
+<div class="grid">
+<div><h4>Đầu</h4><div id="heads"></div></div>
+<div><h4>Đuôi</h4><div id="tails"></div></div>
+</div>
+</div>
+
+<div class="card">
+<h3>Biên độ 7, 5, 4, 3 ngày</h3>
+<div id="ranges"></div>
+</div>
+
+<div class="card">
+<h3>Dò cặp lặp</h3>
+<div id="pairs"></div>
 </div>
 
 </main>
 
 <script>
-const OWNER = "hu ynguyen9x14091992-wq";
-const REPO = "xoso-3-mien-data";
-const BRANCH = "main";
+const OWNER="huynhuyen9x14091992-wq";
+const REPO="xoso-3-mien-data";
+const BRANCH="main";
 
-let allRows = [];
+let fullRows=[];
+let digitRows=[];
+let headerFull=[];
+let headerDigits=[];
+let selectedRows=[];
 
-function pad(n) {
-  return String(n).padStart(2,"0");
-}
+const pad=n=>String(n).padStart(2,"0");
 
-function extractNumbers(row) {
-  const cells = row.split(",");
-  const nums = [];
-
-  cells.slice(1).forEach(cell => {
-    const value = cell.trim().replace(/^"|"$/g,"");
-
-    if (/^\d{1,2}$/.test(value)) {
-      nums.push(pad(Number(value)));
+function parseCSV(text){
+  return text.trim().split(/\r?\n/).map(line=>{
+    let out=[],cell="",quote=false;
+    for(let i=0;i<line.length;i++){
+      const c=line[i];
+      if(c==='"')quote=!quote;
+      else if(c===","&&!quote){out.push(cell);cell="";}
+      else cell+=c;
     }
+    out.push(cell);
+    return out.map(x=>x.trim().replace(/^"|"$/g,""));
   });
-
-  return nums;
 }
 
-async function loadData() {
-  const region = document.getElementById("region").value;
-  const period = document.getElementById("period").value;
+function last2(value){
+  let s=String(value??"").trim();
+  if(!s||!/\d/.test(s))return "";
+  s=s.replace(/\D/g,"");
+  return s.length>=2?s.slice(-2):pad(s);
+}
 
-  document.getElementById("status").textContent = "Đang tải dữ liệu...";
+function dateValue(row,header){
+  let i=header.findIndex(x=>x.toLowerCase()==="date");
+  return i>=0?row[i]:"";
+}
 
-  try {
-    const url =
-      `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/vietnam-lottery-main/data/${region}-2-digits.csv`;
+function getPrizeColumns(header){
+  return header.map((name,i)=>({name:name.toLowerCase(),i}))
+    .filter(x=>x.name==="special"||/^prize\d+/.test(x.name));
+}
 
-    const response = await fetch(url);
+function groupPrize(name){
+  if(name==="special")return "ĐB";
+  let m=name.match(/^prize(\d+)/);
+  return m?"G"+m[1]:"";
+}
 
-    if (!response.ok) {
-      throw new Error("Không tải được CSV");
-    }
+async function loadData(){
+  const region=document.getElementById("region").value;
+  const start=document.getElementById("start").value;
+  const end=document.getElementById("end").value;
+  const status=document.getElementById("status");
+  status.textContent="Đang tải dữ liệu...";
 
-    const csv = await response.text();
-    const rows = csv.trim().split(/\r?\n/);
+  const base=`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/vietnam-lottery-main/data/`;
 
-    allRows = rows.slice(1).map(extractNumbers)
-      .filter(row => row.length > 0);
+  try{
+    const [fullRes,digitRes]=await Promise.all([
+      fetch(base+region+".csv"),
+      fetch(base+region+"-2-digits.csv")
+    ]);
 
-    let selectedRows = allRows;
+    if(!fullRes.ok)throw new Error("Không tải được "+region+".csv");
+    if(!digitRes.ok)throw new Error("Không tải được "+region+"-2-digits.csv");
 
-    if (period !== "all") {
-      selectedRows = allRows.slice(-Number(period));
-    }
+    const full=parseCSV(await fullRes.text());
+    const digits=parseCSV(await digitRes.text());
 
-    analyze(selectedRows);
+    headerFull=full[0];
+    headerDigits=digits[0];
 
-    document.getElementById("status").textContent =
-      "Tải dữ liệu thành công!";
+    fullRows=full.slice(1).filter(r=>{
+      let d=dateValue(r,headerFull);
+      return (!start||d>=start)&&(!end||d<=end);
+    });
 
-  } catch(error) {
-    document.getElementById("status").textContent =
-      "Lỗi: " + error.message;
+    digitRows=digits.slice(1).filter(r=>{
+      let d=dateValue(r,headerDigits);
+      return (!start||d>=start)&&(!end||d<=end);
+    });
+
+    selectedRows=fullRows;
+    renderDateSelect();
+    renderPosition();
+    renderFrequency();
+    renderCold();
+    renderHeadTail();
+    renderRanges();
+    renderPairs();
+
+    status.textContent="Tải thành công! "+fullRows.length+" kỳ dữ liệu";
+  }catch(e){
+    status.textContent="Lỗi tải dữ liệu: "+e.message;
   }
 }
 
-function analyze(rows) {
-  const counts = Array(100).fill(0);
-  const lastSeen = Array(100).fill(-1);
+function renderDateSelect(){
+  const sel=document.getElementById("dateSelect");
+  sel.innerHTML=fullRows.map((r,i)=>
+    `<option value="${i}">${dateValue(r,headerFull)}</option>`
+  ).reverse().join("");
+}
 
-  rows.forEach((row,index) => {
-    row.forEach(number => {
-      const n = Number(number);
-      counts[n]++;
-      lastSeen[n] = index;
+function showPosition(){
+  const i=Number(document.getElementById("dateSelect").value);
+  renderPosition(fullRows[i]);
+}
+
+function renderPosition(row){
+  if(!row)row=fullRows[fullRows.length-1];
+  if(!row)return;
+
+  const cols=getPrizeColumns(headerFull);
+  let groups={};
+
+  cols.forEach(c=>{
+    const g=groupPrize(c.name);
+    if(!groups[g])groups[g]=[];
+    groups[g].push(last2(row[c.i]));
+  });
+
+  const order=["ĐB","G1","G2","G3","G4","G5","G6","G7"];
+  document.getElementById("positionTable").innerHTML=order.map(g=>{
+    let vals=groups[g]||[];
+    return `<tr><th>${g}</th>${Array.from({length:6},(_,i)=>
+      `<td>${vals[i]||""}</td>`).join("")}</tr>`;
+  }).join("");
+
+  const numbers=cols.map(c=>last2(row[c.i])).filter(Boolean);
+  let count={};
+  numbers.forEach(n=>count[n]=(count[n]||0)+1);
+  let repeated=Object.keys(count).filter(n=>count[n]>1);
+
+  document.getElementById("positionInfo").innerHTML=
+    `Ngày: ${dateValue(row,headerFull)}<br>
+     Số trùng trong kỳ: ${repeated.length?
+     repeated.map(n=>`<span class="number hot">${n} (${count[n]} lần)</span>`).join(" "):
+     "Không có số trùng"}`;
+}
+
+function getDigitNumbers(){
+  let arr=[];
+  digitRows.forEach(r=>{
+    r.forEach((v,i)=>{
+      if(i===0)return;
+      if(/^\d{1,2}$/.test(v))arr.push(pad(v));
     });
   });
+  return arr;
+}
 
-  const totalHits = counts.reduce((a,b) => a+b,0);
+function renderFrequency(){
+  let nums=getDigitNumbers();
+  let counts=Array(100).fill(0);
+  nums.forEach(n=>counts[Number(n)]++);
 
-  const sorted = counts.map((count,number) => ({
-    number,
-    count,
-    gan: lastSeen[number] === -1
-      ? rows.length
-      : rows.length - 1 - lastSeen[number]
-  })).sort((a,b) => b.count-a.count);
+  document.getElementById("stats").innerHTML=counts.map((n,i)=>
+    `<tr><td>${pad(i)}</td><td>${n}</td></tr>`
+  ).join("");
 
-  document.getElementById("totalDraws").textContent = rows.length;
-  document.getElementById("totalHits").textContent = totalHits;
-  document.getElementById("hottest").textContent = pad(sorted[0].number);
-  document.getElementById("coldest").textContent = pad(sorted[99].number);
+  let sorted=counts.map((n,i)=>({num:pad(i),count:n}))
+    .sort((a,b)=>b.count-a.count);
 
-  document.getElementById("topHot").innerHTML =
-    sorted.slice(0,10).map(x =>
-      `<span class="hot">${pad(x.number)} (${x.count})</span> `
-    ).join(" | ");
+  document.getElementById("top").innerHTML=sorted.slice(0,10)
+    .map(x=>`<span class="number hot">${x.num} (${x.count})</span>`).join("");
+}
 
-  document.getElementById("topCold").innerHTML =
-    sorted.slice(-10).reverse().map(x =>
-      `<span class="cold">${pad(x.number)} (${x.count})</span> `
-    ).join(" | ");
+function renderCold(){
+  let nums=getDigitNumbers();
+  let last=Array(100).fill(-1);
+  nums.forEach((n,i)=>last[Number(n)]=i);
 
-  document.getElementById("stats").innerHTML =
-    counts.map((count,number) => {
-      const gan = sorted.find(x => x.number === number).gan;
-      const rate = totalHits
-        ? (count/totalHits*100).toFixed(2)
-        : "0.00";
+  let cold=last.map((x,i)=>({num:pad(i),last:x}))
+    .sort((a,b)=>a.last-b.last).slice(0,10);
 
-      return `
-        <tr>
-          <td>${pad(number)}</td>
-          <td>${count}</td>
-          <td>${rate}%</td>
-          <td>${gan} kỳ</td>
-        </tr>
-      `;
-    }).join("");
+  document.getElementById("cold").innerHTML=cold.map(x=>
+    `<span class="number">${x.num}</span>`
+  ).join("");
+}
 
-  const maxCount = Math.max(...counts,1);
+function renderHeadTail(){
+  let nums=getDigitNumbers();
+  let h=Array(10).fill(0),t=Array(10).fill(0);
+  nums.forEach(n=>{h[Number(n[0])]++;t[Number(n[1])]++;});
 
-  document.getElementById("chart").innerHTML =
-    counts.map((count,number) => `
-      <div class="bar-row">
-        <span>${pad(number)}</span>
-        <div class="bar">
-          <div class="bar-fill"
-            style="width:${count/maxCount*100}%">
-          </div>
-        </div>
-        <span>${count}</span>
-      </div>
-    `).join("");
+  document.getElementById("heads").innerHTML=h.map((x,i)=>
+    `<span class="number">${i}: ${x}</span>`).join("");
 
-  const pairs = [];
+  document.getElementById("tails").innerHTML=t.map((x,i)=>
+    `<span class="number">${i}: ${x}</span>`).join("");
+}
 
-  for(let i=0;i<100;i++) {
-    const reverse = Number(pad(i).split("").reverse().join(""));
+function renderRanges(){
+  let nums=getDigitNumbers();
+  let html="";
+  [7,5,4,3].forEach(days=>{
+    let slice=nums.slice(-days*27);
+    let count={};
+    slice.forEach(n=>count[n]=(count[n]||0)+1);
+    let sorted=Object.entries(count).sort((a,b)=>b[1]-a[1]);
+    html+=`<h4>Biên độ ${days} ngày</h4>`;
+    html+=sorted.slice(0,20).map(x=>
+      `<span class="number">${x[0]} (${x[1]})</span>`).join("");
+  });
+  document.getElementById("ranges").innerHTML=html;
+}
 
-    if(i < reverse) {
-      pairs.push({
-        pair: pad(i) + "-" + pad(reverse),
-        total: counts[i] + counts[reverse]
-      });
-    }
+function renderPairs(){
+  let nums=getDigitNumbers();
+  let count={};
+  for(let i=0;i<nums.length-1;i++){
+    let p=nums[i]+"-"+nums[i+1];
+    count[p]=(count[p]||0)+1;
   }
-
-  pairs.sort((a,b) => b.total-a.total);
-
-  document.getElementById("reversePairs").innerHTML =
-    pairs.slice(0,10).map(x =>
-      `<span class="hot">${x.pair} (${x.total})</span>`
-    ).join(" | ");
-
-  document.getElementById("analysis").textContent =
-    `Đã phân tích ${rows.length} kỳ.
-     Số có tần suất cao nhất là ${pad(sorted[0].number)}
-     với ${sorted[0].count} lần xuất hiện.
-     Số có gan hiện tại cao nhất là ${
-       pad(sorted.reduce((a,b) => a.gan>b.gan?a:b).number)
-     }.`;
+  let sorted=Object.entries(count).sort((a,b)=>b[1]-a[1]);
+  document.getElementById("pairs").innerHTML=sorted.slice(0,20)
+    .map(x=>`<span class="number">${x[0]} (${x[1]})</span>`).join("");
 }
 </script>
 </body>
