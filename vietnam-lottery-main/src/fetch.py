@@ -1,6 +1,7 @@
 
 import argparse
 import logging
+import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -96,6 +97,7 @@ def fetch_lottery(
     fetched = 0
     skipped = 0
     failed = 0
+    failed_dates = []
 
     for offset in range(total_days):
         selected_date = start_date + timedelta(days=offset)
@@ -117,28 +119,43 @@ def fetch_lottery(
                 logger.info(f"SUCCESS: {selected_date}")
             else:
                 failed += 1
+                failed_dates.append(selected_date)
                 logger.warning(f"FAILED: {selected_date}")
 
         except Exception:
             failed += 1
+            failed_dates.append(selected_date)
             logger.exception(
                 f"Fetch exception for {selected_date}"
             )
 
+    # Save all successful results even if some dates failed.
     if fetched > 0:
-        logger.info("Generating dataframes...")
-        lottery_instance.generate_dataframes()
+        try:
+            logger.info("Generating dataframes...")
+            lottery_instance.generate_dataframes()
 
-        logger.info("Saving JSON and CSV...")
-        lottery_instance.dump()
+            logger.info("Saving JSON and CSV...")
+            lottery_instance.dump()
 
-        logger.info("Saving sparse JSON...")
-        lottery_instance.generate_and_dump_sparse_json()
+            logger.info("Saving sparse JSON...")
+            lottery_instance.generate_and_dump_sparse_json()
+
+        except Exception:
+            logger.exception(
+                f"Failed to save data for {lottery_type}"
+            )
+            return False
 
     logger.info(
         f"{lottery_type} SUMMARY: "
         f"fetched={fetched}, skipped={skipped}, failed={failed}"
     )
+
+    if failed_dates:
+        logger.error("Failed dates:")
+        for failed_date in failed_dates:
+            logger.error(f"  {failed_date}")
 
     return failed == 0
 
@@ -233,10 +250,13 @@ def main():
     )
 
     if not success:
-        logger.warning(
-            "Fetch completed with some failed dates. "
+        logger.error(
+            "Fetch completed with failed dates. "
             "Check logs before using the updated data."
         )
+        sys.exit(1)
+
+    logger.info("Fetch completed successfully.")
 
 
 if __name__ == "__main__":
