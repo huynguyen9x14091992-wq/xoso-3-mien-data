@@ -1,0 +1,35 @@
+name: Auto Fetch Lottery Data
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r vietnam-lottery-main/requirements.txt
+
+      - name: Fetch lottery data
+        run: |
+          cd vietnam-lottery-main
+          python src/fetch.py
+
+      - name: Commit data
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add vietnam-lottery-main/data
+          git commit -m "Update lottery data" || echo "No changes"
+          git push
