@@ -61,7 +61,10 @@ def get_existing_dates(lottery):
         try:
             existing_dates.add(normalize_date(key))
         except (ValueError, TypeError):
-            logger.warning("Bỏ qua khóa ngày không hợp lệ: %s", key)
+            logger.warning(
+                "Bỏ qua khóa ngày không hợp lệ: %s",
+                key
+            )
 
     return existing_dates
 
@@ -86,6 +89,7 @@ def save_failed_dates(region, failed_dates):
     })
 
     df.to_csv(path, index=False)
+
     logger.warning(
         "Đã lưu %s ngày lỗi vào %s",
         len(df),
@@ -97,14 +101,19 @@ def load_failed_dates(region):
     path = get_failed_file(region)
 
     if not path.exists():
-        logger.warning("Không tìm thấy file ngày lỗi: %s", path)
+        logger.warning(
+            "Không tìm thấy file ngày lỗi: %s",
+            path
+        )
         return []
 
     try:
         df = pd.read_csv(path)
 
         if "date" not in df.columns:
-            logger.error("File ngày lỗi không có cột date.")
+            logger.error(
+                "File ngày lỗi không có cột date."
+            )
             return []
 
         return sorted(set(
@@ -113,14 +122,23 @@ def load_failed_dates(region):
         ))
 
     except Exception:
-        logger.exception("Không đọc được file ngày lỗi.")
+        logger.exception(
+            "Không đọc được file ngày lỗi."
+        )
         return []
 
 
-def fetch_date_with_retry(lottery, current_date, region):
+def fetch_date_with_retry(
+    lottery,
+    current_date,
+    region
+):
     # LotteryMB đã có retry HTTP và retry parse bên trong fetch().
     # Tránh retry lồng nhau gây tăng thời gian chạy lịch sử.
-    max_retries = 0 if region == "MB" else MAX_RETRIES
+    max_retries = (
+        0 if region == "MB"
+        else MAX_RETRIES
+    )
 
     for attempt in range(max_retries + 1):
         try:
@@ -133,11 +151,15 @@ def fetch_date_with_retry(lottery, current_date, region):
 
             result = lottery.fetch(current_date)
 
-            if result is not None:
+            if result:
+                logger.info(
+                    "Tải dữ liệu thành công: %s",
+                    current_date
+                )
                 return True
 
             logger.warning(
-                "Dữ liệu ngày %s trả về None",
+                "Dữ liệu ngày %s trả về rỗng hoặc thất bại",
                 current_date
             )
 
@@ -149,10 +171,19 @@ def fetch_date_with_retry(lottery, current_date, region):
 
         if attempt < max_retries:
             delay = RETRY_DELAYS[attempt]
-            logger.info("Chờ %s giây rồi thử lại...", delay)
+
+            logger.info(
+                "Chờ %s giây rồi thử lại...",
+                delay
+            )
+
             time.sleep(delay)
 
-    logger.error("Thất bại khi tải ngày %s", current_date)
+    logger.error(
+        "Thất bại khi tải ngày %s",
+        current_date
+    )
+
     return False
 
 
@@ -167,12 +198,42 @@ def fetch_lottery(region, dates, force=False):
     failed_dates = []
     fetched_count = 0
 
-    dates = sorted(set(normalize_date(d) for d in dates))
+    dates = sorted(
+        set(normalize_date(d) for d in dates)
+    )
+
+    if not dates:
+        logger.warning("Không có ngày cần tải.")
+        return True
+
+    # Ngày cuối cùng trong đợt chạy được tải lại
+    # để cập nhật kết quả mới nhất nếu JSON đã có ngày đó.
+    latest_requested_date = dates[-1]
 
     for current_date in dates:
-        if current_date in existing_dates and not force:
-            logger.info("Đã có dữ liệu %s, bỏ qua.", current_date)
+
+        should_refetch_latest = (
+            current_date == latest_requested_date
+            and current_date in existing_dates
+        )
+
+        if (
+            current_date in existing_dates
+            and not force
+            and not should_refetch_latest
+        ):
+            logger.info(
+                "Đã có dữ liệu %s, bỏ qua.",
+                current_date
+            )
             continue
+
+        if should_refetch_latest:
+            logger.info(
+                "Ngày mới nhất %s đã có trong JSON, "
+                "tải lại để cập nhật kết quả.",
+                current_date
+            )
 
         success = fetch_date_with_retry(
             lottery,
@@ -187,14 +248,50 @@ def fetch_lottery(region, dates, force=False):
             failed_dates.append(current_date)
 
     if fetched_count > 0:
-        logger.info("Đang lưu dữ liệu...")
+        logger.info(
+            "Tải thành công %s ngày.",
+            fetched_count
+        )
+
+        logger.info(
+            "Đang tạo lại DataFrame từ dữ liệu mới..."
+        )
+
+        lottery.generate_dataframes()
+
+        logger.info(
+            "Đang lưu JSON và CSV..."
+        )
+
         lottery.dump()
+
+        logger.info(
+            "Đang lưu sparse JSON..."
+        )
+
+        lottery.generate_and_dump_sparse_json()
+
+        logger.info(
+            "Đã hoàn tất cập nhật dữ liệu."
+        )
+
+    else:
+        logger.warning(
+            "Không có ngày nào tải thành công. "
+            "Không ghi đè dữ liệu hiện tại."
+        )
 
     save_failed_dates(region, failed_dates)
 
     logger.info("Hoàn thành.")
-    logger.info("Tải thành công: %s", fetched_count)
-    logger.info("Ngày lỗi: %s", len(failed_dates))
+    logger.info(
+        "Tải thành công: %s",
+        fetched_count
+    )
+    logger.info(
+        "Ngày lỗi: %s",
+        len(failed_dates)
+    )
 
     return len(failed_dates) == 0
 
@@ -231,10 +328,14 @@ def main():
     ).date()
 
     if args.retry_failed:
-        failed_dates = load_failed_dates(args.region)
+        failed_dates = load_failed_dates(
+            args.region
+        )
 
         if not failed_dates:
-            logger.info("Không có ngày lỗi để tải lại.")
+            logger.info(
+                "Không có ngày lỗi để tải lại."
+            )
             return
 
         success = fetch_lottery(
@@ -249,13 +350,19 @@ def main():
         return
 
     start_date = (
-        datetime.strptime(args.start, "%Y-%m-%d").date()
+        datetime.strptime(
+            args.start,
+            "%Y-%m-%d"
+        ).date()
         if args.start
         else vn_today
     )
 
     end_date = (
-        datetime.strptime(args.end, "%Y-%m-%d").date()
+        datetime.strptime(
+            args.end,
+            "%Y-%m-%d"
+        ).date()
         if args.end
         else vn_today
     )
@@ -264,7 +371,9 @@ def main():
         lottery = get_lottery(args.region)
         lottery.load()
 
-        existing_dates = get_existing_dates(lottery)
+        existing_dates = get_existing_dates(
+            lottery
+        )
 
         if existing_dates:
             start_date = min(existing_dates)
@@ -272,11 +381,14 @@ def main():
             start_date = date(2006, 1, 1)
 
         force = True
+
     else:
         force = args.force
 
     if start_date > end_date:
-        logger.error("Ngày bắt đầu lớn hơn ngày kết thúc.")
+        logger.error(
+            "Ngày bắt đầu lớn hơn ngày kết thúc."
+        )
         sys.exit(1)
 
     success = fetch_lottery(
