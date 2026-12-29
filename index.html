@@ -61,15 +61,6 @@ tr:nth-child(even) td{background:#f5f9fb}
 .stat-cell{background:#eaf3fb!important;color:#1e3a5f!important;border:1px solid #c5d9eb}
 .stat-cell strong{color:#b4232d!important}
 .hot-cell{background:#ffe4e6!important;color:#9f1239!important}
-
-.month-special-wrap{overflow-x:auto;margin-top:12px;background:#f5f7f8;color:#222;border:1px solid #c9d4da}
-.month-special-table{width:100%;min-width:1050px;border-collapse:collapse;font-size:12px;background:#fff}
-.month-special-table th,.month-special-table td{padding:7px 4px;border:1px solid #cbd5dc;text-align:center;white-space:nowrap}
-.month-special-table thead th{background:#d9edf7;color:#52636d;font-weight:600}
-.month-special-table .year-col{background:#e6f0f4;color:#333;min-width:55px}
-.month-special-table .year-col a{color:#164cc2;text-decoration:underline;font-weight:bold}
-.month-special-table td.has-result{background:#e3f4df}
-.special-full{color:#52636d}.special-last{color:#c92525;font-weight:bold}
 </style></head><body>
 <header><h1>LOTTERY ANALYTICS</h1><p>Thống kê xổ số 3 miền</p></header><nav class="main-nav" aria-label="Điều hướng thống kê">
 <a href="#data-panel">CHỌN DỮ LIỆU</a>
@@ -202,24 +193,7 @@ function renderPositionStats(){let pc={};fullHeaderCache.forEach((name,i)=>{if(!
 function renderHeadTail(){let a=Array(10).fill(0),b=Array(10).fill(0);digitData.forEach(r=>r.slice(1).forEach(v=>{if(/^\d{1,2}$/.test(v)){let n=pad2(v);a[+n[0]]++;b[+n[1]]++;}}));let h="<table><thead><tr><th>Đầu</th><th>Lần</th><th>Đuôi</th><th>Lần</th></tr></thead><tbody>";for(let i=0;i<10;i++)h+=`<tr><td>${i}</td><td>${a[i]}</td><td>${i}</td><td>${b[i]}</td></tr>`;document.getElementById("headTail").innerHTML=h+"</tbody></table>";}
 function renderDailyRepeats(){let all={};digitData.forEach(r=>r.slice(1).forEach(v=>{if(/^\d{1,2}$/.test(v)){let n=pad2(v);all[n]=(all[n]||0)+1;}}));let rep=Object.entries(all).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]);document.getElementById("dailyRepeats").innerHTML=rep.length?rep.slice(0,30).map(x=>`<span class="tag hot">${x[0]} (${x[1]} lần)</span>`).join(""):"Không có số lặp.";}
 function weekKey(date){let d=new Date(date+"T00:00:00"),day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
-function renderSpecialStats(){
- let period=document.getElementById("specialPeriod").value;
- let sel=document.getElementById("specialPeriodSelect"),out=document.getElementById("specialStats");
- if(!fullData.length)return;
- let di=colIndex(fullHeaderCache,["date","ngay","ngày"]),si=colIndex(fullHeaderCache,["special","db","dacbiet","đặc biệt"]),pi=colIndex(fullHeaderCache,["province","tinh","tỉnh"]);
- if(di<0||si<0){out.innerHTML="CSV cần cột date và special.";return;}
- let rec=fullData.map(r=>{let date=String(r[di]||"").trim().slice(0,10),sp=String(r[si]||"").trim(),prov=pi>=0?String(r[pi]||"").trim():"Miền Bắc";return{date,sp,prov,last:sp.slice(-2),key:period==="month"?date.slice(0,7):weekKey(date)};}).filter(x=>x.date&&x.sp);
- if(period==="month"){
-  let old=sel.value;sel.innerHTML='<option value="1">Tháng 1</option>'+Array.from({length:11},(_,i)=>`<option value="${i+2}">Tháng ${i+2}</option>`).join("");
-  if(old&&Number(old)>=1&&Number(old)<=12)sel.value=old;
-  let month=Number(sel.value||12),byYear={};
-  rec.forEach(x=>{let d=new Date(x.date+"T00:00:00"),m=d.getMonth()+1,day=d.getDate(),year=d.getFullYear();if(m!==month)return;if(!byYear[year])byYear[year]={};byYear[year][day]=x.sp;});
-  let years=Object.keys(byYear).map(Number).sort((a,b)=>b-a),h=`<div class="month-special-wrap"><table class="month-special-table"><thead><tr><th class="year-col">Năm</th>${Array.from({length:31},(_,i)=>`<th>${i+1}</th>`).join("")}</tr></thead><tbody>`;
-  years.forEach(y=>{h+=`<tr><th class="year-col"><a href="#" onclick="return false">${y}</a></th>`;for(let d=1;d<=31;d++){let val=byYear[y][d]||"",valid=new Date(y,month-1,d).getMonth()===month-1;h+=`<td class="${val?"has-result":""}">${valid?(val?`<span class="special-full">${val.slice(0,-2)||val.slice(0,Math.max(0,val.length-2))}</span><span class="special-last">${val.slice(-2)}</span>`:"—"):""}</td>`;}h+="</tr>";});
-  h+="</tbody></table></div><p class=\"small\">Chọn tháng để xem giải Đặc Biệt từng ngày qua các năm. Số cuối được tô đỏ như mẫu.</p>";out.innerHTML=h;return;
- }
- let periods=[...new Set(rec.map(x=>x.key))].sort().reverse(),old=sel.value;sel.innerHTML='<option value="">Tất cả kỳ</option>'+periods.map(p=>`<option value="${p}">Tuần ${p} đến Chủ Nhật</option>`).join("");if(periods.includes(old))sel.value=old;let chosen=sel.value,rows=rec.filter(x=>!chosen||x.key===chosen);if(!rows.length){out.innerHTML="Không có dữ liệu.";return;}let counts={};rows.forEach(x=>counts[x.last]=(counts[x.last]||0)+1);let max=Math.max(...Object.values(counts)),top=Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));let h=`<p class="small">Số bản ghi Đặc Biệt: ${rows.length}. Lưu ý miền Nam/Trung mỗi tỉnh là một bản ghi/ngày.</p><h4>Tần suất 2 số cuối 00–99</h4><div class="stat-grid">`;for(let i=0;i<100;i++){let n=pad2(i),c=counts[n]||0;h+=`<div class="stat-cell ${c===max&&c>0?"hot-cell":""}"><strong>${n}</strong>${c}</div>`;}h+='</div><h4>Lịch sử giải Đặc Biệt</h4><table><thead><tr><th>Ngày</th><th>Tỉnh</th><th>Đặc Biệt</th><th>2 số cuối</th></tr></thead><tbody>';rows.sort((a,b)=>a.date.localeCompare(b.date)||a.prov.localeCompare(b.prov)).forEach(x=>h+=`<tr><td>${x.date}</td><td>${x.prov}</td><td class="hot">${x.sp}</td><td class="yellow">${x.last}</td></tr>`);h+='</tbody></table><h4>Top 10 hai số cuối</h4>'+top.slice(0,10).map(x=>`<span class="tag hot">${x[0]} (${x[1]} lần)</span>`).join("");out.innerHTML=h;}
-
+function renderSpecialStats(){let period=document.getElementById("specialPeriod").value,sel=document.getElementById("specialPeriodSelect"),out=document.getElementById("specialStats");if(!fullData.length)return;let di=colIndex(fullHeaderCache,["date","ngay","ngày"]),si=colIndex(fullHeaderCache,["special","db","dacbiet","đặc biệt"]),pi=colIndex(fullHeaderCache,["province","tinh","tỉnh"]);if(di<0||si<0){out.innerHTML="CSV cần cột date và special.";return;}let rec=fullData.map(r=>{let date=String(r[di]||"").trim().slice(0,10),sp=String(r[si]||"").trim(),prov=pi>=0?String(r[pi]||"").trim():"Miền Bắc";return{date,sp,prov,last:sp.slice(-2),key:period==="month"?date.slice(0,7):weekKey(date)};}).filter(x=>x.date&&x.sp);let periods=[...new Set(rec.map(x=>x.key))].sort().reverse(),old=sel.value;sel.innerHTML='<option value="">Tất cả kỳ</option>'+periods.map(p=>`<option value="${p}">${period==="month"?p:"Tuần "+p+" đến Chủ Nhật"}</option>`).join("");if(periods.includes(old))sel.value=old;let chosen=sel.value,rows=rec.filter(x=>!chosen||x.key===chosen);if(!rows.length){out.innerHTML="Không có dữ liệu.";return;}let counts={};rows.forEach(x=>counts[x.last]=(counts[x.last]||0)+1);let max=Math.max(...Object.values(counts)),top=Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));let h=`<p class="small">Số bản ghi Đặc Biệt: ${rows.length}. Lưu ý miền Nam/Trung mỗi tỉnh là một bản ghi/ngày.</p><h4>Tần suất 2 số cuối 00–99</h4><div class="stat-grid">`;for(let i=0;i<100;i++){let n=pad2(i),c=counts[n]||0;h+=`<div class="stat-cell ${c===max&&c>0?"hot-cell":""}"><strong>${n}</strong>${c}</div>`;}h+='</div><h4>Lịch sử giải Đặc Biệt</h4><table><thead><tr><th>Ngày</th><th>Tỉnh</th><th>Đặc Biệt</th><th>2 số cuối</th></tr></thead><tbody>';rows.sort((a,b)=>a.date.localeCompare(b.date)||a.prov.localeCompare(b.prov)).forEach(x=>h+=`<tr><td>${x.date}</td><td>${x.prov}</td><td class="hot">${x.sp}</td><td class="yellow">${x.last}</td></tr>`);h+='</tbody></table><h4>Top 10 hai số cuối</h4>'+top.slice(0,10).map(x=>`<span class="tag hot">${x[0]} (${x[1]} lần)</span>`).join("");out.innerHTML=h;}
  
 function toggleAnnualCompare(){annualCompare=!annualCompare;renderAnnualSpecial();}
 function renderAnnualSpecial(){
@@ -241,4 +215,11 @@ function renderAnnualSpecial(){
  html+='</tbody></table></div><p class="small">— = ngày chưa có kết quả hoặc ngày không tồn tại trong tháng. Dữ liệu lấy từ CSV hiện đang tải.</p>';
  box.innerHTML=html;
 }
+
+// Tự tải dữ liệu khi mở trang và tự làm mới định kỳ khi trang đang mở.
+window.addEventListener("DOMContentLoaded",()=>{
+  loadData();
+  // Tải lại CSV mỗi 6 giờ để nhận kết quả mới nếu nguồn đã cập nhật.
+  window.setInterval(()=>loadData(),6*60*60*1000);
+});
 </script></body></html>
