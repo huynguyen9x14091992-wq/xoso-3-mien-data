@@ -11,13 +11,13 @@
 body{margin:0;background:#0b1120;color:#e5e7eb;font-family:Arial,sans-serif}
 header{background:#111827;padding:22px;border-bottom:1px solid #374151}
 h1{color:#fbbf24;margin:0}
-main{padding:20px;max-width:1400px;margin:auto}
+main{padding:20px;max-width:1600px;margin:auto}
 .card{background:#172033;padding:18px;border-radius:12px;margin:12px 0;overflow:auto}
 select,input,button{background:#1f2937;color:white;border:1px solid #4b5563;padding:12px;border-radius:8px;margin:5px}
 button{background:#b45309;cursor:pointer}
 button:hover{background:#d97706}
 table{width:100%;border-collapse:collapse;min-width:500px}
-th,td{padding:10px;text-align:center;border-bottom:1px solid #374151}
+th,td{padding:10px;text-align:center;border:1px solid #374151}
 th{color:#fbbf24;background:#111827}
 #status{color:#34d399}
 .small{font-size:13px;color:#9ca3af}
@@ -29,7 +29,7 @@ th{color:#fbbf24;background:#111827}
 .result-grid{width:100%;min-width:700px;border-collapse:collapse;margin-top:12px}
 .result-grid th{background:#111827;color:#fbbf24}
 .result-grid td,.result-grid th{border:1px solid #374151;padding:10px;text-align:center}
-.prize-name{color:#fbbf24;font-weight:bold;white-space:nowrap;width:130px}
+.prize-name{color:#fbbf24;font-weight:bold;white-space:nowrap;width:110px}
 .number-box{display:inline-block;background:#243149;border:1px solid #374151;border-radius:7px;padding:9px 12px;margin:4px;font-size:18px;font-weight:bold}
 .number-box.repeat{background:#7f1d1d;border-color:#ef4444;color:#fca5a5}
 .number-box.last-repeat{background:#713f12;border-color:#f59e0b;color:#fcd34d}
@@ -40,6 +40,11 @@ th{color:#fbbf24;background:#111827}
 .stat-cell.cold-cell{background:#1e3a5f}
 .position-table td{font-size:14px}
 .legend{margin:8px 0}
+.province-table{min-width:850px}
+.province-table th{white-space:nowrap}
+.province-table td{min-width:115px}
+.province-table .prize-name{position:sticky;left:0;background:#111827;z-index:1}
+.province-name{color:#60a5fa;font-size:17px;font-weight:bold}
 @media(max-width:700px){
  main{padding:8px}
  header{padding:15px}
@@ -60,6 +65,7 @@ th{color:#fbbf24;background:#111827}
 
 <div class="card">
 <h3>Chọn dữ liệu</h3>
+
 <select id="region">
 <option value="xsmb">Miền Bắc</option>
 <option value="xsmn">Miền Nam</option>
@@ -73,11 +79,13 @@ th{color:#fbbf24;background:#111827}
 <input type="date" id="dateTo">
 
 <button onclick="loadData()">Tải dữ liệu</button>
+
 <p id="status">Chưa tải dữ liệu</p>
 </div>
 
 <div class="card">
 <h3>Chi tiết kết quả và vị trí theo ngày</h3>
+
 <label>Chọn ngày</label>
 <select id="detailDate" onchange="showDetail()">
 <option value="">Chưa có dữ liệu</option>
@@ -130,8 +138,8 @@ let digitData=[];
 let fullHeaderCache=[];
 let digitHeaderCache=[];
 let countsCache=Array(100).fill(0);
+let currentRegion="xsmb";
 
-/* ĐỌC CSV CÓ XỬ LÝ DẤU PHẨY VÀ DẤU NHÁY */
 function parseCSV(csv){
  const rows=[];
  let row=[],cell="",quoted=false;
@@ -188,31 +196,9 @@ async function fetchCSV(file){
  return text;
 }
 
-/* TẠO BẢN GHI THEO TÊN HEADER, KHÔNG LẤY NHẦM CỘT */
-function rowsToObjects(rows){
- if(!rows.length)return [];
-
- const headers=rows[0].map(h=>String(h).trim());
-
- const duplicates=headers.filter((h,i)=>headers.indexOf(h)!==i);
-
- if(duplicates.length){
-  throw new Error("CSV có header bị trùng: "+duplicates.join(", "));
- }
-
- return rows.slice(1).map(row=>{
-  const obj={};
-
-  headers.forEach((header,index)=>{
-   obj[header]=row[index]===undefined?"":String(row[index]).trim();
-  });
-
-  return obj;
- });
-}
-
 async function loadData(){
- const region=document.getElementById("region").value;
+ currentRegion=document.getElementById("region").value;
+
  const from=document.getElementById("dateFrom").value;
  const to=document.getElementById("dateTo").value;
  const status=document.getElementById("status");
@@ -221,30 +207,27 @@ async function loadData(){
 
  try{
   const [fullCSV,digitCSV]=await Promise.all([
-   fetchCSV(region+".csv"),
-   fetchCSV(region+"-2-digits.csv")
+   fetchCSV(currentRegion+".csv"),
+   fetchCSV(currentRegion+"-2-digits.csv")
   ]);
 
   const fullRows=parseCSV(fullCSV);
   const digitRows=parseCSV(digitCSV);
 
-  if(fullRows.length<2||digitRows.length<2){
-   throw new Error("CSV không có dữ liệu");
+  if(fullRows.length<2){
+   throw new Error("CSV kết quả không có dữ liệu");
   }
 
-  fullHeaderCache=fullRows[0].map(h=>String(h).trim());
-  digitHeaderCache=digitRows[0].map(h=>String(h).trim());
+  fullHeaderCache=fullRows[0];
+  digitHeaderCache=digitRows[0]||[];
 
-  const fullObjects=rowsToObjects(fullRows);
-  const digitObjects=rowsToObjects(digitRows);
-
-  const filterDate=obj=>{
-   const d=obj.date;
+  const filterDate=row=>{
+   const d=row[0];
    return d&&(!from||d>=from)&&(!to||d<=to);
   };
 
-  fullData=fullObjects.filter(filterDate);
-  digitData=digitObjects.filter(filterDate);
+  fullData=fullRows.slice(1).filter(filterDate);
+  digitData=digitRows.slice(1).filter(filterDate);
 
   if(!fullData.length){
    throw new Error("Không có dữ liệu trong khoảng ngày chọn");
@@ -258,21 +241,21 @@ async function loadData(){
   renderDailyRepeats();
   showDetail();
 
-  status.textContent="Tải thành công "+fullData.length+" ngày dữ liệu.";
+  status.textContent="Tải thành công "+fullData.length+" dòng dữ liệu.";
 
  }catch(e){
   status.textContent="Lỗi tải dữ liệu: "+e.message;
-  console.error(e);
  }
 }
 
 function renderDateSelect(){
  const select=document.getElementById("detailDate");
 
- select.innerHTML=fullData
-  .slice()
+ const dates=[...new Set(fullData.map(row=>row[0]))].sort();
+
+ select.innerHTML=dates
   .reverse()
-  .map(row=>`<option value="${row.date}">${row.date}</option>`)
+  .map(date=>`<option value="${date}">${date}</option>`)
   .join("");
 }
 
@@ -294,6 +277,31 @@ function getPrizeGroup(header){
  return match?match[1]:header;
 }
 
+function getPrizeLength(header){
+ if(header==="special"||header==="prize1"||
+    /^prize2/.test(header)||/^prize3/.test(header)){
+  return 5;
+ }
+
+ if(/^prize4/.test(header)||/^prize5/.test(header)){
+  return 4;
+ }
+
+ if(/^prize6/.test(header)){
+  return 3;
+ }
+
+ if(/^prize7/.test(header)){
+  return 2;
+ }
+
+ if(/^prize8/.test(header)){
+  return 2;
+ }
+
+ return 0;
+}
+
 function getLast2(value){
  const s=String(value).trim();
 
@@ -302,109 +310,68 @@ function getLast2(value){
  return pad2(s.slice(-2));
 }
 
-/* ĐỘ DÀI SỐ THEO GIẢI */
-function getPrizeLength(header){
- if(header==="special"||header==="prize1"||
-    /^prize2_/.test(header)||/^prize3_/.test(header)){
-  return 5;
- }
+function getPrizeOrder(group){
+ if(group==="special")return 0;
 
- if(/^prize4_/.test(header)||/^prize5_/.test(header)){
-  return 4;
- }
+ const match=group.match(/^prize(\d+)/);
 
- if(/^prize6_/.test(header)){
-  return 3;
- }
-
- if(/^prize7_/.test(header)){
-  return 2;
- }
-
- return 0;
+ return match?Number(match[1]):99;
 }
 
-/* LẤY ĐÚNG CÁC CỘT CỦA MỖI GIẢI */
-function getPrizeHeaders(headers){
- const order=[
-  "special",
-  "prize1",
-  "prize2_1","prize2_2",
-  "prize3_1","prize3_2","prize3_3",
-  "prize3_4","prize3_5","prize3_6",
-  "prize4_1","prize4_2","prize4_3","prize4_4",
-  "prize5_1","prize5_2","prize5_3","prize5_4","prize5_5","prize5_6",
-  "prize6_1","prize6_2","prize6_3",
-  "prize7_1","prize7_2","prize7_3","prize7_4"
- ];
-
- return order.filter(h=>headers.includes(h));
+function getPrizeColumns(){
+ return fullHeaderCache
+  .map((header,index)=>({header,index}))
+  .filter(x=>x.index>0&&getPrizeLength(x.header)>0);
 }
 
-/* HIỂN THỊ KẾT QUẢ ĐÚNG HEADER */
 function showDetail(){
  const date=document.getElementById("detailDate").value;
- const row=fullData.find(r=>r.date===date);
 
- if(!row){
+ const dayRows=fullData.filter(row=>row[0]===date);
+
+ if(!dayRows.length){
   document.getElementById("detail").innerHTML="Không có dữ liệu";
   document.getElementById("positionInfo").innerHTML="";
   return;
  }
 
- const headers=getPrizeHeaders(fullHeaderCache);
+ if(currentRegion==="xsmb"){
+  showMB(dayRows[0],date);
+ }else{
+  showProvinceResults(dayRows,date);
+ }
+}
+
+function showMB(row,date){
  const results=[];
  const last2Counts={};
  const fullCounts={};
 
- headers.forEach(header=>{
-  const raw=row[header];
+ getPrizeColumns().forEach(col=>{
+  const raw=row[col.index];
 
   if(raw===undefined||raw===null||String(raw).trim()==="")return;
 
-  const length=getPrizeLength(header);
+  const value=String(raw).trim().padStart(getPrizeLength(col.header),"0");
 
-  /* KHÔNG CHUYỂN SANG NUMBER, GIỮ SỐ 0 ĐẦU */
-  let value=String(raw).trim();
-
-  if(!/^\d+$/.test(value)){
-   console.warn("Giá trị không phải số:",date,header,value);
-   return;
-  }
-
-  value=value.padStart(length,"0");
+  const group=getPrizeGroup(col.header);
 
   results.push({
-   header,
-   group:getPrizeGroup(header),
-   prize:getPrizeName(header),
-   value,
-   last2:value.slice(-2)
+   header:col.header,
+   group:group,
+   prize:getPrizeName(col.header),
+   value:value,
+   last2:getLast2(value),
+   index:col.index
   });
 
   fullCounts[value]=(fullCounts[value]||0)+1;
-  last2Counts[value.slice(-2)]=(last2Counts[value.slice(-2)]||0)+1;
+  last2Counts[getLast2(value)]=(last2Counts[getLast2(value)]||0)+1;
  });
 
- const prizeOrder={
-  special:0,
-  prize1:1,
-  prize2:2,
-  prize3:3,
-  prize4:4,
-  prize5:5,
-  prize6:6,
-  prize7:7
- };
-
- results.sort((a,b)=>{
-  const oa=prizeOrder[a.group]??99;
-  const ob=prizeOrder[b.group]??99;
-
-  if(oa!==ob)return oa-ob;
-
-  return headers.indexOf(a.header)-headers.indexOf(b.header);
- });
+ results.sort((a,b)=>
+  getPrizeOrder(a.group)-getPrizeOrder(b.group)||a.index-b.index
+ );
 
  const groups=[];
 
@@ -412,12 +379,7 @@ function showDetail(){
   let group=groups.find(g=>g.key===item.group);
 
   if(!group){
-   group={
-    key:item.group,
-    name:item.prize,
-    items:[]
-   };
-
+   group={key:item.group,name:item.prize,items:[]};
    groups.push(group);
   }
 
@@ -426,9 +388,7 @@ function showDetail(){
 
  let html=`
  <table class="result-grid">
- <thead>
- <tr><th>Giải</th><th>Kết quả</th></tr>
- </thead>
+ <thead><tr><th>Giải</th><th>Kết quả</th></tr></thead>
  <tbody>`;
 
  groups.forEach(group=>{
@@ -443,7 +403,7 @@ function showDetail(){
     cls+=" last-repeat";
    }
 
-   html+=`<span class="${cls}" title="Cột CSV: ${item.header}">${item.value}</span>`;
+   html+=`<span class="${cls}" title="${item.header}">${item.value}</span>`;
   });
 
   html+="</td></tr>";
@@ -452,6 +412,127 @@ function showDetail(){
  html+="</tbody></table>";
 
  document.getElementById("detail").innerHTML=html;
+
+ showRepeatInfo(date,results);
+}
+
+function showProvinceResults(dayRows,date){
+ const columns=getPrizeColumns();
+
+ const provinces=dayRows.map(row=>({
+  name:row[1],
+  row:row
+ }));
+
+ const groups=[];
+
+ columns.forEach(col=>{
+  const group=getPrizeGroup(col.header);
+
+  let g=groups.find(x=>x.key===group);
+
+  if(!g){
+   g={
+    key:group,
+    name:getPrizeName(col.header),
+    columns:[]
+   };
+
+   groups.push(g);
+  }
+
+  g.columns.push(col);
+ });
+
+ groups.sort((a,b)=>getPrizeOrder(a.key)-getPrizeOrder(b.key));
+
+ const allResults=[];
+ const fullCounts={};
+ const last2Counts={};
+
+ provinces.forEach(p=>{
+  columns.forEach(col=>{
+   const raw=p.row[col.index];
+
+   if(raw===undefined||raw===null||String(raw).trim()==="")return;
+
+   const value=String(raw).trim().padStart(getPrizeLength(col.header),"0");
+
+   const item={
+    province:p.name,
+    header:col.header,
+    group:getPrizeGroup(col.header),
+    prize:getPrizeName(col.header),
+    value:value,
+    last2:getLast2(value)
+   };
+
+   allResults.push(item);
+
+   fullCounts[value]=(fullCounts[value]||0)+1;
+   last2Counts[item.last2]=(last2Counts[item.last2]||0)+1;
+  });
+ });
+
+ let html=`
+ <p class="small">Ngày ${date} — ${provinces.length} tỉnh/thành có kết quả.</p>
+ <table class="result-grid province-table">
+ <thead>
+ <tr>
+ <th>Giải</th>`;
+
+ provinces.forEach(p=>{
+  html+=`<th class="province-name">${p.name}</th>`;
+ });
+
+ html+=`</tr></thead><tbody>`;
+
+ groups.forEach(group=>{
+  html+=`<tr><td class="prize-name">${group.name}</td>`;
+
+  provinces.forEach(p=>{
+   html+="<td>";
+
+   group.columns.forEach(col=>{
+    const raw=p.row[col.index];
+
+    if(raw===undefined||raw===null||String(raw).trim()==="")return;
+
+    const value=String(raw).trim().padStart(getPrizeLength(col.header),"0");
+    const last2=getLast2(value);
+
+    let cls="number-box";
+
+    if(fullCounts[value]>1){
+     cls+=" repeat";
+    }else if(last2Counts[last2]>1){
+     cls+=" last-repeat";
+    }
+
+    html+=`<span class="${cls}" title="${col.header}">${value}</span>`;
+   });
+
+   html+="</td>";
+  });
+
+  html+="</tr>";
+ });
+
+ html+="</tbody></table>";
+
+ document.getElementById("detail").innerHTML=html;
+
+ showRepeatInfo(date,allResults);
+}
+
+function showRepeatInfo(date,results){
+ const fullCounts={};
+ const last2Counts={};
+
+ results.forEach(item=>{
+  fullCounts[item.value]=(fullCounts[item.value]||0)+1;
+  last2Counts[item.last2]=(last2Counts[item.last2]||0)+1;
+ });
 
  const repeatedFull=Object.entries(fullCounts)
   .filter(([n,c])=>c>1);
@@ -485,16 +566,11 @@ function showDetail(){
  document.getElementById("positionInfo").innerHTML=info;
 }
 
-/* TẦN SUẤT 00-99 */
 function renderFrequency(){
  const counts=Array(100).fill(0);
 
  digitData.forEach(row=>{
-  digitHeaderCache.forEach(header=>{
-   if(header==="date")return;
-
-   const v=row[header];
-
+  row.slice(2).forEach(v=>{
    if(/^\d{1,2}$/.test(v)){
     counts[Number(v)]++;
    }
@@ -539,23 +615,23 @@ function renderTop10(){
  `).join("");
 }
 
-/* THỐNG KÊ THEO TỪNG CỘT CSV */
 function renderPositionStats(){
  const positionCounts={};
 
- fullHeaderCache.forEach(name=>{
-  if(name==="date")return;
+ fullHeaderCache.forEach((name,index)=>{
+  if(index===0||name==="province")return;
 
   positionCounts[name]={total:0,numbers:{}};
 
   fullData.forEach(row=>{
-   const value=String(row[name]||"").trim();
+   const value=String(row[index]||"").trim();
 
    if(!value)return;
 
    const last2=getLast2(value);
 
    positionCounts[name].total++;
+
    positionCounts[name].numbers[last2]=
     (positionCounts[name].numbers[last2]||0)+1;
   });
@@ -565,8 +641,8 @@ function renderPositionStats(){
  <table class="position-table">
  <thead>
  <tr>
- <th>Vị trí CSV</th>
- <th>Số ngày có kết quả</th>
+ <th>Vị trí</th>
+ <th>Số kết quả</th>
  <th>Hai số cuối xuất hiện nhiều nhất</th>
  <th>Số lần</th>
  </tr>
@@ -592,20 +668,14 @@ function renderPositionStats(){
  document.getElementById("positionStats").innerHTML=html;
 }
 
-/* THỐNG KÊ ĐẦU ĐUÔI */
 function renderHeadTail(){
  const heads=Array(10).fill(0);
  const tails=Array(10).fill(0);
 
  digitData.forEach(row=>{
-  digitHeaderCache.forEach(header=>{
-   if(header==="date")return;
-
-   const v=row[header];
-
+  row.slice(2).forEach(v=>{
    if(/^\d{1,2}$/.test(v)){
     const n=pad2(v);
-
     heads[Number(n[0])]++;
     tails[Number(n[1])]++;
    }
@@ -631,19 +701,13 @@ function renderHeadTail(){
  document.getElementById("headTail").innerHTML=html;
 }
 
-/* THỐNG KÊ SỐ LẶP TRONG TOÀN KHOẢNG */
 function renderDailyRepeats(){
  const all={};
 
  digitData.forEach(row=>{
-  digitHeaderCache.forEach(header=>{
-   if(header==="date")return;
-
-   const v=row[header];
-
+  row.slice(2).forEach(v=>{
    if(/^\d{1,2}$/.test(v)){
     const n=pad2(v);
-
     all[n]=(all[n]||0)+1;
    }
   });
