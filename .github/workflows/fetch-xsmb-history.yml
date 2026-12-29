@@ -1,0 +1,44 @@
+name: Fetch XSMB Historical Data
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r vietnam-lottery-main/requirements.txt
+
+      - name: Fetch XSMB history from 2006
+        run: |
+          cd vietnam-lottery-main
+          END_DATE=$(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)
+          python -m src.fetch --region MB --start 2006-01-01 --end "$END_DATE"
+
+      - name: Commit historical data
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add vietnam-lottery-main/data
+          if git diff --cached --quiet; then
+            echo "No data changes to commit"
+          else
+            git commit -m "Fetch XSMB historical data from 2006"
+            git push origin main
+          fi
