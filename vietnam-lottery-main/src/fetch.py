@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 from typing import Optional
 import json
 
-from .lotterymb import LotteryMB
+from lotterymb import LotteryMB
 from .lotterymn import LotteryMN
 from .lotterymt import LotteryMT
 from .lottery_base import LotteryBase # Import LotteryBase for type hinting
