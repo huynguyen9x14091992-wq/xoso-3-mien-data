@@ -44,7 +44,14 @@ th,td{padding:10px;text-align:center;border-bottom:1px solid #374151}th{color:#f
 <div class="card"><h3>Thống kê vị trí lặp</h3><p class="small">Đếm số lần 2 số cuối xuất hiện tại từng cột kết quả.</p><div id="positionStats"></div></div>
 <div class="card"><h3>Thống kê theo đầu - đuôi</h3><div id="headTail"></div></div>
 <div class="card"><h3>Thống kê số lặp</h3><div id="dailyRepeats"></div></div>
-</main><script>
+</main><script> 
+// Helper lấy 2 số cuối an toàn; dùng chung cho các thống kê.
+function last2(value){
+ const s=String(value==null?"":value).trim();
+ const digits=s.replace(/\\D/g,"");
+ return digits.length>=2?digits.slice(-2):digits.padStart(2,"0");
+}
+
 const BASE="https://raw.githubusercontent.com/huynguyen9x14091992-wq/xoso-3-mien-data/main/vietnam-lottery-main/data/";
 let fullData=[],digitData=[],fullHeaderCache=[],digitHeaderCache=[],countsCache=Array(100).fill(0);
 function parseCSV(csv){const rows=[];let row=[],cell="",quoted=false;for(let i=0;i<csv.length;i++){const c=csv[i];if(c==='"'){if(quoted&&csv[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}else if(c===","&&!quoted){row.push(cell.trim());cell="";}else if((c==="\n"||c==="\r")&&!quoted){if(c==="\r"&&csv[i+1]==="\n")i++;row.push(cell.trim());cell="";if(row.some(x=>x!==""))rows.push(row);row=[];}else cell+=c;}if(cell!==""||row.length){row.push(cell.trim());if(row.some(x=>x!==""))rows.push(row);}return rows;}
