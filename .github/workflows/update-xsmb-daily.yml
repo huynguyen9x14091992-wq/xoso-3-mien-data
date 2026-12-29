@@ -1,0 +1,47 @@
+name: Update XSMB Daily
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r vietnam-lottery-main/requirements.txt
+
+      - name: Fetch recent XSMB data
+        run: |
+          cd vietnam-lottery-main
+          END_DATE=$(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)
+          START_DATE=$(TZ=Asia/Ho_Chi_Minh date -d "3 days ago" +%Y-%m-%d)
+          python -m src.fetch --region MB --start "$START_DATE" --end "$END_DATE"
+
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add vietnam-lottery-main/data
+          if git diff --cached --quiet; then
+            echo "No data changes to commit"
+          else
+            git commit -m "Update XSMB daily data"
+            git pull --rebase origin main
+            git push origin main
+          fi
