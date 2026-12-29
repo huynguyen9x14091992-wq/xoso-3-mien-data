@@ -280,16 +280,41 @@ function showDetail(){
  const last2Counts={};
  const fullCounts={};
 
- // Giữ nguyên dữ liệu gốc dạng chuỗi, không parse thành Number
+ function getPrizeLength(header){
+  if(header==="special"||header==="prize1"||
+     /^prize2_/.test(header)||/^prize3_/.test(header)){
+   return 5;
+  }
+
+  if(/^prize4_/.test(header)||/^prize5_/.test(header)){
+   return 4;
+  }
+
+  if(/^prize6_/.test(header)){
+   return 3;
+  }
+
+  if(/^prize7_/.test(header)){
+   return 2;
+  }
+
+  return 0;
+ }
+
  fullHeaderCache.forEach((header,index)=>{
   if(index===0)return;
 
   const raw=row[index];
+
   if(raw===undefined||raw===null||String(raw).trim()==="")return;
 
-  const value=String(raw).trim();
+  const length=getPrizeLength(header);
+
+  // Chuẩn hóa độ dài số theo đúng giải, không chuyển sang Number
+  const value=String(raw).trim().padStart(length,"0");
+
   const group=getPrizeGroup(header);
-  const last2=getLast2(value);
+  const last2=value.slice(-2);
 
   results.push({
    header:header,
@@ -304,7 +329,6 @@ function showDetail(){
   last2Counts[last2]=(last2Counts[last2]||0)+1;
  });
 
- // Sắp xếp theo thứ tự giải, giữ nguyên thứ tự cột trong từng giải
  const prizeOrder={
   special:0,
   prize1:1,
@@ -313,8 +337,7 @@ function showDetail(){
   prize4:4,
   prize5:5,
   prize6:6,
-  prize7:7,
-  prize8:8
+  prize7:7
  };
 
  results.sort((a,b)=>{
@@ -334,6 +357,7 @@ function showDetail(){
     name:item.prize,
     items:[]
    };
+
    groups.push(group);
   }
 
@@ -380,17 +404,21 @@ function showDetail(){
 
  if(repeatedFull.length){
   info+="<p>Số trùng nguyên dãy: ";
+
   repeatedFull.forEach(([n,c])=>{
    info+=`<span class="tag hot">${n} (${c} lần)</span>`;
   });
+
   info+="</p>";
  }
 
  if(repeatedLast.length){
   info+="<p>Hai số cuối trùng: ";
+
   repeatedLast.forEach(([n,c])=>{
    info+=`<span class="tag yellow">${n} (${c} lần)</span>`;
   });
+
   info+="</p>";
  }
 
