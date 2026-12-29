@@ -30,7 +30,9 @@ jobs:
       - name: Reload XSMB historical data
         run: |
           cd vietnam-lottery-main
-          python -m src.fetch --region MB --all-history --end 2026-12-29
+          END_DATE=$(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)
+          echo "Fetching lottery data until $END_DATE"
+          python -m src.fetch --region MB --all-history --end "$END_DATE"
 
       - name: Commit data
         run: |
