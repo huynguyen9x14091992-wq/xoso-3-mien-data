@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lottery Analytics 3 Miền</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b1120;color:#e5e7eb;font-family:Arial,sans-serif}
@@ -49,7 +48,6 @@ th{color:#fbbf24;background:#111827}
 }
 </style>
 </head>
-
 <body>
 <header>
 <h1>LOTTERY ANALYTICS</h1>
@@ -120,7 +118,7 @@ const REPO = "xoso-3-mien-data";
 const BRANCH = "main";
 
 const BASE =
-`https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/vietnam-lottery-main/data/`;
+`https://raw.githubusercontent.com/huynguyen9x14091992-wq/xoso-3-mien-data/main/vietnam-lottery-main/data/`;
 
 let fullData=[];
 let digitData=[];
@@ -169,8 +167,7 @@ function pad2(n){
 }
 
 async function fetchCSV(file){
- const url=BASE+file;
- const response=await fetch(url,{cache:"no-store"});
+ const response=await fetch(BASE+file,{cache:"no-store"});
 
  if(!response.ok){
   throw new Error(file+" (HTTP "+response.status+")");
@@ -248,14 +245,6 @@ function renderDateSelect(){
 
 function getPrizeName(header){
  if(header==="special")return "Đặc Biệt";
- if(header==="prize1")return "Giải Nhất";
- if(header==="prize2")return "Giải Nhì";
- if(header==="prize3")return "Giải Ba";
- if(header==="prize4")return "Giải Tư";
- if(header==="prize5")return "Giải Năm";
- if(header==="prize6")return "Giải Sáu";
- if(header==="prize7")return "Giải Bảy";
- if(header==="prize8")return "Giải Tám";
 
  const match=header.match(/^prize(\d+)/);
  if(match)return "Giải "+match[1];
@@ -265,8 +254,9 @@ function getPrizeName(header){
 
 function getPrizeGroup(header){
  if(header==="special")return "special";
- const match=header.match(/^prize(\d+)/);
- return match?"prize"+match[1]:header;
+
+ const match=header.match(/^(prize\d+)(?:_|$)/);
+ return match?match[1]:header;
 }
 
 function getLast2(value){
@@ -275,6 +265,7 @@ function getLast2(value){
  return pad2(s.slice(-2));
 }
 
+/* SỬA CHÍNH: ĐỌC VÀ HIỂN THỊ ĐÚNG CỘT CSV */
 function showDetail(){
  const date=document.getElementById("detailDate").value;
  const row=fullData.find(r=>r[0]===date);
@@ -289,18 +280,21 @@ function showDetail(){
  const last2Counts={};
  const fullCounts={};
 
- fullHeaderCache.forEach((name,index)=>{
+ // Giữ nguyên dữ liệu gốc dạng chuỗi, không parse thành Number
+ fullHeaderCache.forEach((header,index)=>{
   if(index===0)return;
 
-  const value=String(row[index]||"").trim();
-  if(!value)return;
+  const raw=row[index];
+  if(raw===undefined||raw===null||String(raw).trim()==="")return;
 
+  const value=String(raw).trim();
+  const group=getPrizeGroup(header);
   const last2=getLast2(value);
 
   results.push({
-   header:name,
-   group:getPrizeGroup(name),
-   prize:getPrizeName(name),
+   header:header,
+   group:group,
+   prize:getPrizeName(header),
    value:value,
    last2:last2,
    index:index
@@ -310,22 +304,48 @@ function showDetail(){
   last2Counts[last2]=(last2Counts[last2]||0)+1;
  });
 
+ // Sắp xếp theo thứ tự giải, giữ nguyên thứ tự cột trong từng giải
+ const prizeOrder={
+  special:0,
+  prize1:1,
+  prize2:2,
+  prize3:3,
+  prize4:4,
+  prize5:5,
+  prize6:6,
+  prize7:7,
+  prize8:8
+ };
+
+ results.sort((a,b)=>{
+  const oa=prizeOrder[a.group]??99;
+  const ob=prizeOrder[b.group]??99;
+  return oa-ob||a.index-b.index;
+ });
+
+ const groups=[];
+
+ results.forEach(item=>{
+  let group=groups.find(g=>g.key===item.group);
+
+  if(!group){
+   group={
+    key:item.group,
+    name:item.prize,
+    items:[]
+   };
+   groups.push(group);
+  }
+
+  group.items.push(item);
+ });
+
  let html=`
  <table class="result-grid">
  <thead>
  <tr><th>Giải</th><th>Kết quả</th></tr>
  </thead>
  <tbody>`;
-
- let groups=[];
- results.forEach(item=>{
-  let group=groups.find(g=>g.key===item.group);
-  if(!group){
-   group={key:item.group,name:item.prize,items:[]};
-   groups.push(group);
-  }
-  group.items.push(item);
- });
 
  groups.forEach(group=>{
   html+=`<tr><td class="prize-name">${group.name}</td><td>`;
