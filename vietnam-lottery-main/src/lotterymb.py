@@ -97,7 +97,7 @@ class LotteryMB(LotteryBase):
                 prize3_2=prizes['prize3_2'],
                 prize3_3=prizes['prize3_3'],
                 prize3_4=prizes['prize3_4'],
-                prize3_5=prizes['prize3_3'], # Corrected from prize3_5 to prize3_3
+                prize3_5=prizes['prize3_5'], # Corrected from prize3_5 to prize3_3
                 prize3_6=prizes['prize3_6'],
                 prize4_1=prizes['prize4_1'],
                 prize4_2=prizes['prize4_2'],
