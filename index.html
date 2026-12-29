@@ -229,18 +229,29 @@ window.addEventListener("DOMContentLoaded",()=>{
 });
 
 let monthSpecialAllData=null;
+
 async function renderMonthSpecialTable(){
  const box=document.getElementById("monthSpecialTable"),month=Number(document.getElementById("specialMonth").value);
  if(!box)return;
- box.innerHTML="Đang tải dữ liệu đầy đủ các năm...";
+ box.innerHTML="Đang tải dữ liệu lịch sử miền Bắc...";
  try{
   if(!monthSpecialAllData){
    const rows=parseCSV(await fetchCSV("xsmb.csv"));
    if(rows.length<2)throw Error("CSV miền Bắc chưa có dữ liệu.");
-   const headers=rows[0].map(x=>String(x).replace(/^\\uFEFF/,"").trim());
-   const di=colIndex(headers,["date","ngay","ngày"]),si=colIndex(headers,["special","db","dacbiet","đặc biệt"]);
-   if(di<0||si<0)throw Error("Không nhận diện được cột ngày hoặc giải đặc biệt trong xsmb.csv");
-   monthSpecialAllData=rows.slice(1).map(r=>({date:String(r[di]||"").trim().slice(0,10),sp:String(r[si]||"").trim()})).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x.date)&&x.sp);
+   const headers=rows[0].map(x=>String(x).replace(/^\uFEFF/,"").trim());
+   const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+   const di=headers.findIndex(h=>{let n=norm(h);return n==="date"||n.includes("ngay")||n.includes("date");});
+   const si=headers.findIndex(h=>{let n=norm(h);return n==="special"||n==="db"||n.includes("dacbiet")||n.includes("special");});
+   if(di<0||si<0)throw Error("Không tìm thấy cột ngày/giải đặc biệt. Tiêu đề CSV: "+headers.join(", "));
+   function isoDate(raw){
+    let s=String(raw||"").trim().slice(0,10),m;
+    if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)))return m[1]+"-"+pad2(m[2])+"-"+pad2(m[3]);
+    if((m=s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/)))return m[3]+"-"+pad2(m[2])+"-"+pad2(m[1]);
+    if((m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)))return m[3]+"-"+pad2(m[2])+"-"+pad2(m[1]);
+    return "";
+   }
+   monthSpecialAllData=rows.slice(1).map(r=>({date:isoDate(r[di]),sp:String(r[si]||"").trim()})).filter(x=>x.date&&x.sp);
+   if(!monthSpecialAllData.length)throw Error("CSV tải được nhưng không nhận diện được định dạng ngày hoặc cột giải đặc biệt.");
   }
   const years=[...new Set(monthSpecialAllData.map(x=>x.date.slice(0,4)))].sort().reverse();
   const lookup={};monthSpecialAllData.forEach(x=>{const [y,m,d]=x.date.split("-");if(Number(m)===month)lookup[y+"-"+Number(d)]=x.sp;});
@@ -250,7 +261,7 @@ async function renderMonthSpecialTable(){
   years.forEach(y=>{h+=`<tr><th><a href="#" onclick="document.getElementById('annualYear').value='${y}';renderAnnualSpecial();return false">${y}</a></th><th></th>`;
    for(let d=1;d<=31;d++){const v=lookup[y+"-"+d]||"";h+=`<td class="${v?'annual-value':''}" title="${y}-${pad2(month)}-${pad2(d)}">${v?v.slice(0,-2)+'<span style="color:#c6262d">'+v.slice(-2)+'</span>':""}</td>`;}
    h+='</tr>';});
-  h+='</tbody></table></div><p class="small">Bảng lấy toàn bộ lịch sử từ xsmb.csv, không bị giới hạn bởi bộ lọc ngày ở phần thống kê chính.</p>';
+  h+='</tbody></table></div><p class="small">Bảng lấy toàn bộ lịch sử từ xsmb.csv, độc lập với bộ lọc ngày ở phần thống kê chính.</p>';
   box.innerHTML=h;
  }catch(e){box.innerHTML="Lỗi tải bảng tháng: "+e.message;}
 }
