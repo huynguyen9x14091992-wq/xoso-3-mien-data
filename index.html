@@ -85,11 +85,32 @@ async function loadData(){
   status.textContent="Tải thành công "+fullData.length+" bản ghi. "+(region==="xsmb"?"Miền Bắc thống kê theo ngày.":"Miền Nam/Trung thống kê theo tỉnh và ngày.");
  }catch(e){status.textContent="Lỗi tải dữ liệu: "+e.message;console.error("Lottery data loading error:",e);}
 }
-function renderDateSelect(){const i=colIndex(fullHeaderCache,["date","ngay","ngày"]);document.getElementById("detailDate").innerHTML=fullData.slice().reverse().map(r=>{const d=rowDate(r,fullHeaderCache);return `<option value="${d}">${d}${i>=0&&colIndex(fullHeaderCache,["province","tinh","tỉnh"])>=0?" · "+r[colIndex(fullHeaderCache,["province","tinh","tỉnh"]) ]:""}</option>`;}).join("");}
-function prizeName(h){if(h==="special")return"Đặc Biệt";let m=h.match(/^prize(\d+)/);return m?"Giải "+m[1]:h;}
-function prizeGroup(h){if(h==="special")return"special";let m=h.match(/^(prize\d+)(?:_|$)/);return m?m[1]:h;}
-function last2(v){return pad2(String(v).trim().slice(-2));}
-function showDetail(){const date=document.getElementById("detailDate").value,row=fullData.find(r=>rowDate(r,fullHeaderCache)===date);if(!row){document.getElementById("detail").innerHTML="Không có dữ liệu";document.getElementById("positionInfo").innerHTML="";return;}let results=[],fc={},lc={};function len(h){if(h==="special"||h==="prize1"||/^prize2_|^prize3_/.test(h))return 5;if(/^prize4_|^prize5_/.test(h))return 4;if(/^prize6_/.test(h))return 3;if(/^prize7_/.test(h))return 2;return 0;}fullHeaderCache.forEach((h,i)=>{if(!i)return;let raw=row[i];if(raw==null||String(raw).trim()==="")return;let value=String(raw).trim().padStart(len(h),"0"),group=prizeGroup(h),l=value.slice(-2);results.push({h,group,prize:prizeName(h),value,l,i});fc[value]=(fc[value]||0)+1;lc[l]=(lc[l]||0)+1;});const order={special:0,prize1:1,prize2:2,prize3:3,prize4:4,prize5:5,prize6:6,prize7:7};results.sort((a,b)=>(order[a.group]??99)-(order[b.group]??99)||a.i-b.i);let groups=[];results.forEach(x=>{let g=groups.find(g=>g.key===x.group);if(!g){g={key:x.group,name:x.prize,items:[]};groups.push(g);}g.items.push(x);});let html='<table class="result-grid"><thead><tr><th>Giải</th><th>Kết quả</th></tr></thead><tbody>';groups.forEach(g=>{html+=`<tr><td class="prize-name">${g.name}</td><td>`;g.items.forEach(x=>{let c="number-box";if(fc[x.value]>1)c+=" repeat";else if(lc[x.l]>1)c+=" last-repeat";html+=`<span class="${c}" title="${x.h}">${x.value}</span>`;});html+="</td></tr>";});document.getElementById("detail").innerHTML=html+"</tbody></table>";let rf=Object.entries(fc).filter(x=>x[1]>1),rl=Object.entries(lc).filter(x=>x[1]>1);let info=`<p class="small">Ngày ${date} | Tổng kết quả ${results.length}</p>`;if(rf.length)info+="<p>Trùng nguyên số: "+rf.map(x=>`<span class="tag hot">${x[0]} (${x[1]})</span>`).join("")+"</p>";if(rl.length)info+="<p>Trùng 2 số cuối: "+rl.map(x=>`<span class="tag yellow">${x[0]} (${x[1]})</span>`).join("")+"</p>";document.getElementById("positionInfo").innerHTML=info;}
+function renderDateSelect(){
+ const pi=colIndex(fullHeaderCache,["province","tinh","tỉnh"]);
+ const opts=fullData.slice().reverse().map(r=>({d:rowDate(r,fullHeaderCache),p:pi>=0?String(r[pi]||"").trim():""}));
+ const unique=[...new Map(opts.map(x=>[x.d+"|"+x.p,x])).values()];
+ document.getElementById("detailDate").innerHTML=unique.map(x=>`<option value="${x.d}">${x.d}${x.p?" · "+x.p:""}</option>`).join("");
+}
+function showDetail(){
+ const date=document.getElementById("detailDate").value;
+ const di=colIndex(fullHeaderCache,["date","ngay","ngày"]),pi=colIndex(fullHeaderCache,["province","tinh","tỉnh"]);
+ const dayRows=fullData.filter(r=>rowDate(r,fullHeaderCache)===date);
+ if(!dayRows.length){document.getElementById("detail").innerHTML="Không có dữ liệu";document.getElementById("positionInfo").innerHTML="";return;}
+ const order={special:0,prize1:1,prize2:2,prize3:3,prize4:4,prize5:5,prize6:6,prize7:7};
+ let allHtml="",summary=[];
+ dayRows.forEach(row=>{
+  let province=pi>=0?String(row[pi]||"").trim():"Miền Bắc",results=[],fc={},lc={};
+  function len(h){if(h==="special"||h==="prize1"||/^prize2_|^prize3_/.test(h))return 5;if(/^prize4_|^prize5_/.test(h))return 4;if(/^prize6_/.test(h))return 3;if(/^prize7_/.test(h))return 2;return 0;}
+  fullHeaderCache.forEach((h,i)=>{if(i===di||i===pi)return;let raw=row[i];if(raw==null||String(raw).trim()==="")return;let value=String(raw).trim().padStart(len(h),"0"),group=prizeGroup(h),l=value.slice(-2);results.push({h,group,prize:prizeName(h),value,l,i});fc[value]=(fc[value]||0)+1;lc[l]=(lc[l]||0)+1;});
+  results.sort((a,b)=>(order[a.group]??99)-(order[b.group]??99)||a.i-b.i);
+  let groups=[];results.forEach(x=>{let g=groups.find(g=>g.key===x.group);if(!g){g={key:x.group,name:x.prize,items:[]};groups.push(g);}g.items.push(x);});
+  allHtml+=`<h4>${province} — ${date}</h4><table class="result-grid"><thead><tr><th>Giải</th><th>Kết quả</th></tr></thead><tbody>`;
+  groups.forEach(g=>{allHtml+=`<tr><td class="prize-name">${g.name}</td><td>`;g.items.forEach(x=>{let c="number-box";if(fc[x.value]>1)c+=" repeat";else if(lc[x.l]>1)c+=" last-repeat";allHtml+=`<span class="${c}" title="${x.h}">${x.value}</span>`;});allHtml+="</td></tr>";});
+  allHtml+="</tbody></table>";summary.push(`${province}: ${results.length} số`);
+ });
+ document.getElementById("detail").innerHTML=allHtml;
+ document.getElementById("positionInfo").innerHTML=`<p class="small">Ngày ${date} | ${dayRows.length} tỉnh/đài | ${summary.join(" · ")}</p>`;
+}
 function renderFrequency(){let c=Array(100).fill(0);digitData.forEach(r=>r.slice(1).forEach(v=>{if(/^\d{1,2}$/.test(v))c[Number(v)]++;}));countsCache=c;let max=Math.max(...c),min=Math.min(...c),h='<div class="stat-grid">';c.forEach((n,i)=>h+=`<div class="stat-cell ${n===max&&max>0?"hot-cell":n===min?"cold-cell":""}"><strong>${pad2(i)}</strong>${n}</div>`);document.getElementById("stats").innerHTML=h+"</div>";}
 function renderTop10(){document.getElementById("top").innerHTML=countsCache.map((count,number)=>({number,count})).sort((a,b)=>b.count-a.count||a.number-b.number).slice(0,10).map(x=>`<span class="tag hot">${pad2(x.number)} (${x.count} lần)</span>`).join("");}
 function renderPositionStats(){let pc={};fullHeaderCache.forEach((name,i)=>{if(!i)return;pc[name]={total:0,numbers:{}};fullData.forEach(r=>{let v=String(r[i]||"").trim();if(!v)return;let n=last2(v);pc[name].total++;pc[name].numbers[n]=(pc[name].numbers[n]||0)+1;});});let h='<table><thead><tr><th>Vị trí</th><th>Số bản ghi</th><th>2 số cuối nhiều nhất</th><th>Lần</th></tr></thead><tbody>';Object.keys(pc).forEach(n=>{let s=Object.entries(pc[n].numbers).sort((a,b)=>b[1]-a[1]),t=s[0]||["--",0];h+=`<tr><td>${n}</td><td>${pc[n].total}</td><td class="hot">${t[0]}</td><td>${t[1]}</td></tr>`;});document.getElementById("positionStats").innerHTML=h+"</tbody></table>";}
