@@ -86,6 +86,11 @@ tr:nth-child(even) td{background:#f5f9fb}
 <div id="annualYearButtons" class="small"></div>
 <div id="annualSpecialTable"></div>
 </div>
+<div class="card" id="special-month-grid"><h3>Bảng đặc biệt miền Bắc theo tháng</h3>
+<label>Chọn tháng</label><select id="specialMonth" onchange="renderMonthSpecialTable()">
+<option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12" selected>12</option></select>
+<button type="button" onclick="renderMonthSpecialTable()">Xem kết quả</button>
+<div id="monthSpecialTable"></div></div>
 <div class="card" id="weekly-monthly-special"><h3>Thống kê giải Đặc Biệt theo tháng / tuần</h3>
 <label>Kiểu thống kê</label><select id="specialPeriod" onchange="renderSpecialStats()"><option value="month">Theo tháng</option><option value="week">Theo tuần</option></select>
 <label>Chọn kỳ</label><select id="specialPeriodSelect" onchange="renderSpecialStats()"><option value="">Tất cả</option></select><div id="specialStats"></div></div>
@@ -157,7 +162,7 @@ async function loadData(){
   fullData=fr.slice(1).filter(r=>{const d=rowDate(r,fullHeaderCache);return d&&(!from||d>=from)&&(!to||d<=to);});
   digitData=dr.slice(1).filter(r=>{const d=rowDate(r,digitHeaderCache);return d&&(!from||d>=from)&&(!to||d<=to);});
   if(!fullData.length)throw Error("Không có dữ liệu trong khoảng ngày chọn. CSV có "+(fi<0?"không nhận diện được cột ngày":"cột ngày")+".");
-  renderDateSelect();renderFrequency();renderTop10();renderPositionStats();renderHeadTail();renderDailyRepeats();renderSpecialStats();renderAnnualSpecial();showDetail();
+  renderDateSelect();renderFrequency();renderTop10();renderPositionStats();renderHeadTail();renderDailyRepeats();renderSpecialStats();renderAnnualSpecial();renderMonthSpecialTable();showDetail();
   status.textContent="Tải thành công "+fullData.length+" bản ghi. "+(region==="xsmb"?"Miền Bắc thống kê theo ngày.":"Miền Nam/Trung thống kê theo tỉnh và ngày.");
  }catch(e){status.textContent="Lỗi tải dữ liệu: "+e.message;console.error("Lottery data loading error:",e);}
 }
@@ -214,6 +219,26 @@ function renderAnnualSpecial(){
  for(let d=1;d<=31;d++){html+=`<tr><th>${d}</th>`;yearsToShow.forEach(y=>{for(let m=1;m<=12;m++){let dt=`${y}-${pad2(m)}-${pad2(d)}`,entry=data.find(x=>x.date===dt);html+=`<td class="${entry?'annual-value':''}" title="${dt}">${entry?entry.sp:'—'}</td>`;}});html+='</tr>';}
  html+='</tbody></table></div><p class="small">— = ngày chưa có kết quả hoặc ngày không tồn tại trong tháng. Dữ liệu lấy từ CSV hiện đang tải.</p>';
  box.innerHTML=html;
+}
+
+
+function renderMonthSpecialTable(){
+ const box=document.getElementById("monthSpecialTable"),month=Number(document.getElementById("specialMonth").value);
+ if(!box||!fullData.length)return;
+ if(document.getElementById("region").value!=="xsmb"){box.innerHTML="<p class='small'>Bảng này chỉ áp dụng cho xổ số miền Bắc.</p>";return;}
+ const di=colIndex(fullHeaderCache,["date","ngay","ngày"]),si=colIndex(fullHeaderCache,["special","db","dacbiet","đặc biệt"]);
+ if(di<0||si<0){box.innerHTML="CSV cần có cột date và special.";return;}
+ let data=fullData.map(r=>({date:String(r[di]||"").trim().slice(0,10),sp:String(r[si]||"").trim()})).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&x.sp);
+ let years=[...new Set(data.map(x=>x.date.slice(0,4)))].sort().reverse();
+ let lookup={};data.forEach(x=>{let parts=x.date.split("-");if(Number(parts[1])===month)lookup[parts[0]+"-"+Number(parts[2])]=x.sp;});
+ let h=`<p style="background:#ffe39a;color:#512c60;text-align:center;padding:8px;font-weight:bold">Thống kê giải đặc biệt tháng ${month} các năm</p><div style="overflow:auto"><table class="annual-table"><thead><tr><th>Năm</th><th>Ngày</th>`;
+ for(let d=1;d<=31;d++)h+=`<th>${d}</th>`;
+ h+='</tr></thead><tbody>';
+ years.forEach(y=>{h+=`<tr><th><a href="#" onclick="document.getElementById('annualYear').value='${y}';renderAnnualSpecial();return false">${y}</a></th><th></th>`;
+ for(let d=1;d<=31;d++){let v=lookup[y+"-"+d]||"",valid=!!v;h+=`<td class="${valid?'annual-value':''}" title="${y}-${pad2(month)}-${pad2(d)}">${valid?`${v.slice(0,-2)}<span style="color:#c6262d">${v.slice(-2)}</span>`:""}</td>`;}
+ h+='</tr>';});
+ h+='</tbody></table></div><p class="small">Dữ liệu lấy từ CSV đã tải. Nếu chọn khoảng ngày hẹp ở phần trên, bảng chỉ hiển thị các năm/ngày nằm trong dữ liệu đó.</p>';
+ box.innerHTML=h;
 }
 
 // Tự tải dữ liệu khi mở trang và tự làm mới định kỳ khi trang đang mở.
