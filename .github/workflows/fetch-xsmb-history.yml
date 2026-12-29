@@ -35,10 +35,15 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
+
           git add vietnam-lottery-main/data
+
           if git diff --cached --quiet; then
             echo "No data changes to commit"
           else
             git commit -m "Fetch XSMB historical data from 2006"
+
+            git pull --rebase origin main
+
             git push origin main
           fi
