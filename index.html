@@ -253,7 +253,7 @@ async function renderMonthSpecialTable(){
    monthSpecialAllData=rows.slice(1).map(r=>({date:isoDate(r[di]),sp:String(r[si]||"").trim()})).filter(x=>x.date&&x.sp);
    if(!monthSpecialAllData.length)throw Error("CSV tải được nhưng không nhận diện được định dạng ngày hoặc cột giải đặc biệt.");
   }
-  const years=[...new Set(monthSpecialAllData.map(x=>x.date.slice(0,4)))].sort().reverse();
+  const years=Array.from({length:Math.max(0,(Number(new Date().getFullYear())-2006+1))},(_,i)=>String(Number(new Date().getFullYear())-i));
   const lookup={};monthSpecialAllData.forEach(x=>{const [y,m,d]=x.date.split("-");if(Number(m)===month)lookup[y+"-"+Number(d)]=x.sp;});
   let h=`<p style="background:#ffe39a;color:#512c60;text-align:center;padding:8px;font-weight:bold">Xem thống kê giải đặc biệt tháng ${month} các năm</p><div style="overflow:auto"><table class="annual-table"><thead><tr><th>Năm</th><th>Ngày</th>`;
   for(let d=1;d<=31;d++)h+=`<th>${d}</th>`;
