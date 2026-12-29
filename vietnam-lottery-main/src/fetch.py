@@ -1,3 +1,4 @@
+
 import argparse
 import logging
 import sys
@@ -8,9 +9,14 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from lotterymb import LotteryMB
-from lotterymn import LotteryMN
-from lotterymt import LotteryMT
+try:
+    from .lotterymb import LotteryMB
+    from .lotterymn import LotteryMN
+    from .lotterymt import LotteryMT
+except ImportError:
+    from lotterymb import LotteryMB
+    from lotterymn import LotteryMN
+    from lotterymt import LotteryMT
 
 
 logging.basicConfig(
@@ -18,13 +24,13 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s"
 )
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("vietnam-lottery")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 
-MAX_RETRIES = 3
-RETRY_DELAYS = [2, 4, 8]
+MAX_RETRIES = 2
+RETRY_DELAYS = [3, 6]
 
 
 def get_lottery(region):
@@ -34,8 +40,30 @@ def get_lottery(region):
         return LotteryMN()
     elif region == "MT":
         return LotteryMT()
-    else:
-        raise ValueError(f"Region không hợp lệ: {region}")
+
+    raise ValueError(f"Region không hợp lệ: {region}")
+
+
+def normalize_date(value):
+    if isinstance(value, datetime):
+        return value.date()
+
+    if isinstance(value, date):
+        return value
+
+    return datetime.strptime(str(value)[:10], "%Y-%m-%d").date()
+
+
+def get_existing_dates(lottery):
+    existing_dates = set()
+
+    for key in lottery._data.keys():
+        try:
+            existing_dates.add(normalize_date(key))
+        except (ValueError, TypeError):
+            logger.warning("Bỏ qua khóa ngày không hợp lệ: %s", key)
+
+    return existing_dates
 
 
 def get_failed_file(region):
@@ -44,10 +72,12 @@ def get_failed_file(region):
 
 def save_failed_dates(region, failed_dates):
     path = get_failed_file(region)
+    path.parent.mkdir(parents=True, exist_ok=True)
 
     if not failed_dates:
         if path.exists():
             path.unlink()
+
         logger.info("Không còn ngày lỗi.")
         return
 
@@ -56,7 +86,11 @@ def save_failed_dates(region, failed_dates):
     })
 
     df.to_csv(path, index=False)
-    logger.warning("Đã lưu %s ngày lỗi vào %s", len(df), path)
+    logger.warning(
+        "Đã lưu %s ngày lỗi vào %s",
+        len(df),
+        path
+    )
 
 
 def load_failed_dates(region):
@@ -73,24 +107,28 @@ def load_failed_dates(region):
             logger.error("File ngày lỗi không có cột date.")
             return []
 
-        return [
-            datetime.strptime(str(d), "%Y-%m-%d").date()
-            for d in df["date"].dropna()
-        ]
+        return sorted(set(
+            normalize_date(value)
+            for value in df["date"].dropna()
+        ))
 
-    except Exception as exc:
-        logger.error("Không đọc được file ngày lỗi: %s", exc)
+    except Exception:
+        logger.exception("Không đọc được file ngày lỗi.")
         return []
 
 
-def fetch_date_with_retry(lottery, current_date):
-    for attempt in range(MAX_RETRIES + 1):
+def fetch_date_with_retry(lottery, current_date, region):
+    # LotteryMB đã có retry HTTP và retry parse bên trong fetch().
+    # Tránh retry lồng nhau gây tăng thời gian chạy lịch sử.
+    max_retries = 0 if region == "MB" else MAX_RETRIES
+
+    for attempt in range(max_retries + 1):
         try:
             logger.info(
                 "Đang tải %s - lần thử %s/%s",
                 current_date,
                 attempt + 1,
-                MAX_RETRIES + 1
+                max_retries + 1
             )
 
             result = lottery.fetch(current_date)
@@ -109,58 +147,45 @@ def fetch_date_with_retry(lottery, current_date):
                 current_date
             )
 
-        if attempt < MAX_RETRIES:
+        if attempt < max_retries:
             delay = RETRY_DELAYS[attempt]
             logger.info("Chờ %s giây rồi thử lại...", delay)
             time.sleep(delay)
 
-    logger.error("Thất bại sau %s lần thử: %s",
-                 MAX_RETRIES + 1, current_date)
-
+    logger.error("Thất bại khi tải ngày %s", current_date)
     return False
 
 
-def fetch_lottery(
-    region,
-    start_date,
-    end_date,
-    force=False
-):
+def fetch_lottery(region, dates, force=False):
     lottery = get_lottery(region)
 
     logger.info("Đang load dữ liệu cũ...")
-
-    # Nếu load lỗi thì dừng ngay, không tiếp tục ghi dữ liệu.
     lottery.load()
+
+    existing_dates = get_existing_dates(lottery)
 
     failed_dates = []
     fetched_count = 0
 
-    current_date = start_date
+    dates = sorted(set(normalize_date(d) for d in dates))
 
-    while current_date <= end_date:
-
-        date_key = current_date.strftime("%Y-%m-%d")
-
-        if date_key in lottery._data and not force:
-            logger.info("Đã có dữ liệu %s, bỏ qua.", date_key)
-            current_date += timedelta(days=1)
+    for current_date in dates:
+        if current_date in existing_dates and not force:
+            logger.info("Đã có dữ liệu %s, bỏ qua.", current_date)
             continue
 
         success = fetch_date_with_retry(
             lottery,
-            current_date
+            current_date,
+            region
         )
 
         if success:
             fetched_count += 1
+            existing_dates.add(current_date)
         else:
-            failed_dates.append(date_key)
+            failed_dates.append(current_date)
 
-        current_date += timedelta(days=1)
-
-    # Chỉ dump khi đã load dữ liệu thành công.
-    # Nếu có ngày lỗi, vẫn lưu các ngày tải được.
     if fetched_count > 0:
         logger.info("Đang lưu dữ liệu...")
         lottery.dump()
@@ -174,6 +199,14 @@ def fetch_lottery(
     return len(failed_dates) == 0
 
 
+def date_range(start_date, end_date):
+    current_date = start_date
+
+    while current_date <= end_date:
+        yield current_date
+        current_date += timedelta(days=1)
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Fetch lottery data"
@@ -185,30 +218,11 @@ def main():
         default="MB"
     )
 
-    parser.add_argument(
-        "--start",
-        type=str
-    )
-
-    parser.add_argument(
-        "--end",
-        type=str
-    )
-
-    parser.add_argument(
-        "--force",
-        action="store_true"
-    )
-
-    parser.add_argument(
-        "--all-history",
-        action="store_true"
-    )
-
-    parser.add_argument(
-        "--retry-failed",
-        action="store_true"
-    )
+    parser.add_argument("--start", type=str)
+    parser.add_argument("--end", type=str)
+    parser.add_argument("--force", action="store_true")
+    parser.add_argument("--all-history", action="store_true")
+    parser.add_argument("--retry-failed", action="store_true")
 
     args = parser.parse_args()
 
@@ -223,19 +237,9 @@ def main():
             logger.info("Không có ngày lỗi để tải lại.")
             return
 
-        start_date = min(failed_dates)
-        end_date = max(failed_dates)
-
-        logger.info(
-            "Đang tải lại danh sách lỗi từ %s đến %s",
-            start_date,
-            end_date
-        )
-
         success = fetch_lottery(
             args.region,
-            start_date,
-            end_date,
+            failed_dates,
             force=True
         )
 
@@ -244,33 +248,26 @@ def main():
 
         return
 
-    if args.start:
-        start_date = datetime.strptime(
-            args.start,
-            "%Y-%m-%d"
-        ).date()
-    else:
-        start_date = vn_today
+    start_date = (
+        datetime.strptime(args.start, "%Y-%m-%d").date()
+        if args.start
+        else vn_today
+    )
 
-    if args.end:
-        end_date = datetime.strptime(
-            args.end,
-            "%Y-%m-%d"
-        ).date()
-    else:
-        end_date = vn_today
+    end_date = (
+        datetime.strptime(args.end, "%Y-%m-%d").date()
+        if args.end
+        else vn_today
+    )
 
     if args.all_history:
         lottery = get_lottery(args.region)
         lottery.load()
 
-        if lottery._data:
-            start_date = min(
-                datetime.strptime(
-                    str(d), "%Y-%m-%d"
-                ).date()
-                for d in lottery._data.keys()
-            )
+        existing_dates = get_existing_dates(lottery)
+
+        if existing_dates:
+            start_date = min(existing_dates)
         else:
             start_date = date(2006, 1, 1)
 
@@ -284,8 +281,7 @@ def main():
 
     success = fetch_lottery(
         args.region,
-        start_date,
-        end_date,
+        date_range(start_date, end_date),
         force=force
     )
 
