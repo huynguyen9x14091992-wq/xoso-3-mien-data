@@ -24,7 +24,7 @@ jobs:
       - name: Fetch lottery data
         run: |
           cd vietnam-lottery-main
-          python src/fetch.py
+          python -m src.fetch
 
       - name: Commit data
         run: |
