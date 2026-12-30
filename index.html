@@ -661,7 +661,7 @@ async function renderSpecialSetStats(){
  try{
   const data=await ensureXsmbSpecialRows(),firstDate=data[0]?.date,lastDate=data.at(-1)?.date;
   if(!firstDate||!lastDate)throw Error("CSV XSMB không có kỳ quay hợp lệ.");
-  const defaultStart=new Date(lastDate+"T12:00:00");defaultStart.setDate(defaultStart.getDate()-100);
+  const defaultStart=new Date(lastDate+"T12:00:00");defaultStart.setDate(defaultStart.getDate()-89);
   if(!fromInput.value)fromInput.value=defaultStart.toISOString().slice(0,10);
   if(!toInput.value)toInput.value=lastDate;
   fromInput.max=lastDate;toInput.max=lastDate;
@@ -705,7 +705,7 @@ async function renderSpecialTotal(){
   const firstDate=xsmbSpecialTotalRows[0]?.date,lastDate=xsmbSpecialTotalRows.at(-1)?.date;
   if(!firstDate||!lastDate)throw Error("CSV XSMB không có kỳ quay hợp lệ.");
   const defaultStart=new Date(lastDate+"T12:00:00");
-  defaultStart.setDate(defaultStart.getDate()-100);
+  defaultStart.setDate(defaultStart.getDate()-89);
   if(!fromInput.value)fromInput.value=defaultStart.toISOString().slice(0,10);
   if(!toInput.value)toInput.value=lastDate;
   fromInput.max=lastDate;toInput.max=lastDate;
