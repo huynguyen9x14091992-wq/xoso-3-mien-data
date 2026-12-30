@@ -179,7 +179,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <a href="#forum" onclick="selectForumCategory('hot')">Số nóng</a>
 <a href="#forum" onclick="selectForumCategory('live')">Web Live</a>
 <a href="#forum" onclick="selectForumCategory('xs247')">XS247</a>
-<a href="#forum" onclick="selectForumCategory('kubet')">Kubet - Thabet</a>
+
 <a href="#forum" onclick="selectForumCategory('experts')">Bản tin cao thủ</a>
 </div>
 </details>
@@ -311,7 +311,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <a href="#forum" data-forum-category="hot" onclick="selectForumCategory('hot')">Số nóng</a>
 <a href="#forum" data-forum-category="live" onclick="selectForumCategory('live')">Web Live</a>
 <a href="#forum" data-forum-category="xs247" onclick="selectForumCategory('xs247')">XS247</a>
-<a href="#forum" data-forum-category="kubet" onclick="selectForumCategory('kubet')">Kubet - Thabet</a>
+
 <a href="#forum" data-forum-category="experts" onclick="selectForumCategory('experts')">Bản tin cao thủ</a>
 </nav>
 <div class="forum-topic-panel">
@@ -379,7 +379,7 @@ function updateRegionSections(){
  const isNorth=document.getElementById("region").value==="xsmb";
  document.querySelectorAll('[data-region-only="xsmb"]').forEach(el=>{el.hidden=!isNorth;});
 }
-const forumCategories={support:"Hỗ trợ",numbers:"Tạo dàn số",hot:"Số nóng",live:"Web Live",xs247:"XS247",kubet:"Kubet - Thabet",experts:"Bản tin cao thủ"};
+const forumCategories={support:"Hỗ trợ",numbers:"Tạo dàn số",hot:"Số nóng",live:"Web Live",xs247:"XS247",experts:"Bản tin cao thủ"};
 function selectForumCategory(key){
  const title=document.getElementById("forumCategoryTitle"),message=document.getElementById("forumCategoryMessage");
  if(!forumCategories[key]||!title||!message)return;
