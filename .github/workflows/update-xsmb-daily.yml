@@ -3,7 +3,7 @@ name: Update XSMB Daily
 
 on:
   schedule:
-    - cron: "0 2 * * *"
+    - cron: "35 11 * * *"
   workflow_dispatch:
 
 permissions:
