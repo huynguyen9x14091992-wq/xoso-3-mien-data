@@ -295,11 +295,33 @@ def fetch_lottery(region, dates, force=False):
         )
         existing_dates = get_existing_dates(lottery)
 
+    vn_today = datetime.now(
+        ZoneInfo("Asia/Ho_Chi_Minh")
+    ).date()
+
+    # The archive is normally current through the last completed draw.
+    # Avoid treating today's unpublished placeholders ("...") as a failed
+    # historical fetch; the next run will pick the result up from the archive.
+    pending_today_dates = {
+        d for d in dates
+        if region == "MB"
+        and d >= vn_today
+        and d not in archive_covered_dates
+    }
+
     # Ngày cuối cùng trong đợt chạy được tải lại
     # để cập nhật kết quả mới nhất nếu JSON đã có ngày đó.
     latest_requested_date = dates[-1]
 
     for current_date in dates:
+
+        if current_date in pending_today_dates:
+            logger.info(
+                "Kết quả XSMB ngày %s chưa được archive công bố; "
+                "bỏ qua cho đến lần chạy sau.",
+                current_date
+            )
+            continue
 
         if current_date in archive_covered_dates:
             if current_date in existing_dates:
