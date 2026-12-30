@@ -3,8 +3,9 @@ name: Update XSMN and XSMT Daily
 on:
   workflow_dispatch:
   schedule:
-    # 18:30 Vietnam time, with a buffer after the Central draw.
-    - cron: "30 11 * * *"
+    # XSMN at 16:35 and XSMT at 17:35 Vietnam time.
+    - cron: "35 9 * * *"
+    - cron: "35 10 * * *"
   push:
     branches:
       - main
@@ -45,7 +46,7 @@ jobs:
         run: |
           START_DATE=$(TZ=Asia/Ho_Chi_Minh date -d "3 days ago" +%Y-%m-%d)
           LOCAL_HOUR=$(TZ=Asia/Ho_Chi_Minh date +%H)
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "$LOCAL_HOUR" -ge 18 ]; then
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "$LOCAL_HOUR" -ge 16 ]; then
             # Scheduled runs and runs after 18:00 VN collect today's published draws.
             END_DATE=$(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)
           else
@@ -57,6 +58,7 @@ jobs:
           echo "Fetching XSMN/XSMT from $START_DATE through $END_DATE"
 
       - name: Fetch XSMN
+        if: github.event_name != 'schedule' || github.event.schedule == '35 9 * * *'
         id: xsmn
         continue-on-error: true
         run: |
@@ -64,6 +66,7 @@ jobs:
           python -m src.fetch --region MN --start "$START_DATE" --end "$END_DATE"
 
       - name: Fetch XSMT
+        if: github.event_name != 'schedule' || github.event.schedule == '35 10 * * *'
         id: xsmt
         continue-on-error: true
         run: |
@@ -100,7 +103,7 @@ jobs:
       - name: Report fetch failures
         if: always()
         run: |
-          if [ "${{ steps.xsmn.outcome }}" != "success" ] || [ "${{ steps.xsmt.outcome }}" != "success" ]; then
+          if [ "${{ steps.xsmn.outcome }}" = "failure" ] || [ "${{ steps.xsmt.outcome }}" = "failure" ]; then
             echo "At least one of XSMN/XSMT failed. Any successful region data was still committed."
             exit 1
           fi
