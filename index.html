@@ -161,6 +161,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <a data-region-only="xsmb" href="#special-month-grid">Bảng Đặc Biệt theo tháng</a>
 <a data-region-only="xsmb" href="#weeklySpecialCard">Giải Đặc Biệt theo tuần</a>
 <a data-region-only="xsmb" href="#specialTotalCard">Tổng 2 số cuối giải Đặc Biệt</a>
+<a data-region-only="xsmb" href="#specialSetCard">Thống kê Đặc Biệt theo bộ</a>
 <a data-region-only="xsmb" href="#specialTotalCard">Tổng 2 số cuối giải Đặc Biệt</a>
 <a href="#frequency-panel">Tần suất lô tô</a>
 </div>
@@ -191,6 +192,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <a href="#special-month-grid">TK tháng</a>
 <a class="active" href="#annualSpecialCard" aria-current="page">TK năm</a>
 <a href="#specialTotalCard">TK tổng</a>
+<a href="#specialSetCard">TK Bộ</a>
 </nav>
 <h3>Bảng đặc biệt miền Bắc theo năm</h3>
 <div class="annual-year-controls">
@@ -212,6 +214,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <a href="#special-month-grid">TK tháng</a>
 <a href="#annualSpecialCard">TK năm</a>
 <a href="#specialTotalCard">TK tổng</a>
+<a href="#specialSetCard">TK Bộ</a>
 </nav>
 <h3 id="weeklySpecialTitle">Bảng đặc biệt miền Bắc theo tuần</h3>
 <div class="annual-year-controls">
@@ -250,6 +253,25 @@ tr:nth-child(even) td{background:#f5f9fb}
 <p class="special-total-range" id="specialTotalRange">Đang tải dữ liệu XSMB...</p>
 <div class="special-total-table-scroll" id="specialTotalTable"></div>
 </div>
+<div class="card annual-card special-set-card" id="specialSetCard" data-region-only="xsmb">
+<div class="annual-kicker">KQ XSMB Xổ số Miền Bắc</div>
+<nav class="annual-tabs" aria-label="Thống kê giải Đặc Biệt">
+<a href="#weeklySpecialCard">TK tuần</a>
+<a href="#special-month-grid">TK tháng</a>
+<a href="#annualSpecialCard">TK năm</a>
+<a href="#specialTotalCard">TK tổng</a>
+<a class="active" href="#specialSetCard" aria-current="page">TK Bộ</a>
+</nav>
+<h3>Bảng thống kê giải Đặc Biệt theo bộ bóng</h3>
+<div class="special-total-date-controls">
+<label for="specialSetFrom">Từ</label><input id="specialSetFrom" type="date">
+<label for="specialSetTo">tới</label><input id="specialSetTo" type="date">
+</div>
+<div class="annual-actions"><button type="button" onclick="renderSpecialSetStats()">Xem kết quả</button></div>
+<p class="special-total-range" id="specialSetRange">Đang tải thống kê XSMB...</p>
+<p class="small">Bộ bóng gom hai chữ số theo nhóm số đảo và bóng ±5. Ví dụ bộ 01 gồm 01, 10, 06, 60, 51, 15, 56, 65.</p>
+<div class="special-total-table-scroll" id="specialSetTable"></div>
+</div>
 <div class="card annual-card" id="special-month-grid" data-region-only="xsmb">
 <div class="annual-kicker">KQ XSMB Xổ số Miền Bắc</div>
 <nav class="annual-tabs" aria-label="Thống kê giải Đặc Biệt">
@@ -257,6 +279,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <a class="active" href="#special-month-grid" aria-current="page">TK tháng</a>
 <a href="#annualSpecialCard">TK năm</a>
 <a href="#specialTotalCard">TK tổng</a>
+<a href="#specialSetCard">TK Bộ</a>
 </nav>
 <h3>Bảng đặc biệt miền Bắc theo tháng</h3>
 <label>Chọn tháng</label><select id="specialMonth">
@@ -341,7 +364,7 @@ async function loadData(){
   digitData=dr.slice(1).filter(r=>{const d=rowDate(r,digitHeaderCache);return d&&(!from||d>=from)&&(!to||d<=to);});
   if(!fullData.length)throw Error("Không có dữ liệu trong khoảng ngày chọn. CSV có "+(fi<0?"không nhận diện được cột ngày":"cột ngày")+".");
   renderDateSelect();renderFrequency();renderTop10();
-  if(region==="xsmb"){renderAnnualSpecial();renderWeeklySpecial();renderSpecialTotal();renderMonthSpecialTable();}
+  if(region==="xsmb"){renderAnnualSpecial();renderWeeklySpecial();renderSpecialTotal();renderSpecialSetStats();renderMonthSpecialTable();}
   showDetail();
   status.textContent="Tải thành công "+fullData.length+" bản ghi. "+(region==="xsmb"?"Miền Bắc thống kê theo ngày.":"Miền Nam/Trung thống kê theo tỉnh và ngày.");
  }catch(e){status.textContent="Lỗi tải dữ liệu: "+e.message;console.error("Lottery data loading error:",e);}
@@ -609,6 +632,64 @@ function renderWeeklySpecial(){
  box.innerHTML=html;
 }
 let xsmbSpecialTotalRows=null;
+let xsmbSpecialRowsPromise=null;
+async function ensureXsmbSpecialRows(){
+ if(xsmbSpecialTotalRows)return xsmbSpecialTotalRows;
+ if(!xsmbSpecialRowsPromise){
+  xsmbSpecialRowsPromise=(async()=>{
+   const rows=parseCSV(await fetchCSV("xsmb.csv"));
+   if(rows.length<2)throw Error("CSV miền Bắc chưa có dữ liệu.");
+   const headers=rows[0].map(x=>String(x).replace(/^\\uFEFF/,"").trim());
+   const di=colIndex(headers,["date","ngay","ngày"]),si=colIndex(headers,["special","db","dacbiet","đặc biệt"]);
+   if(di<0||si<0)throw Error("Không tìm thấy cột ngày hoặc giải Đặc Biệt trong CSV XSMB.");
+   return rows.slice(1).map(r=>({date:String(r[di]||"").trim().slice(0,10),sp:String(r[si]||"").trim().padStart(5,"0")}))
+    .filter(x=>x.date.length===10&&x.sp).sort((a,b)=>a.date.localeCompare(b.date));
+  })();
+ }
+ try{xsmbSpecialTotalRows=await xsmbSpecialRowsPromise;return xsmbSpecialTotalRows;}
+ finally{xsmbSpecialRowsPromise=null;}
+}
+function specialSetCode(lastTwo){
+ const n=String(lastTwo||"").padStart(2,"0").slice(-2),a=Number(n[0])%5,b=Number(n[1])%5;
+ return String(Math.min(a,b))+String(Math.max(a,b));
+}
+async function renderSpecialSetStats(){
+ const table=document.getElementById("specialSetTable"),fromInput=document.getElementById("specialSetFrom"),toInput=document.getElementById("specialSetTo"),rangeInfo=document.getElementById("specialSetRange");
+ if(!table||!fromInput||!toInput)return;
+ table.innerHTML="Đang tải thống kê...";
+ try{
+  const data=await ensureXsmbSpecialRows(),firstDate=data[0]?.date,lastDate=data.at(-1)?.date;
+  if(!firstDate||!lastDate)throw Error("CSV XSMB không có kỳ quay hợp lệ.");
+  const defaultStart=new Date(lastDate+"T12:00:00");defaultStart.setDate(defaultStart.getDate()-100);
+  if(!fromInput.value)fromInput.value=defaultStart.toISOString().slice(0,10);
+  if(!toInput.value)toInput.value=lastDate;
+  fromInput.max=lastDate;toInput.max=lastDate;
+  const from=fromInput.value,to=toInput.value;
+  if(from>to){table.innerHTML="Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.";return;}
+  const selected=data.filter(x=>x.date>=from&&x.date<=to);
+  if(rangeInfo)rangeInfo.textContent="Dữ liệu hiển thị từ "+weeklyDateLabel(from)+" đến "+weeklyDateLabel(to);
+  if(!selected.length){table.innerHTML="Không có dữ liệu trong khoảng ngày đã chọn.";return;}
+  const byDate=new Map(selected.map(x=>[x.date,x])),start=new Date(from+"T12:00:00"),end=new Date(to+"T12:00:00"),monday=new Date(start);
+  monday.setDate(start.getDate()-((start.getDay()+6)%7));
+  const weekdays=["Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7","CN"];
+  let html='<table class="special-total-table"><thead><tr>'+weekdays.map(x=>"<th>"+x+"</th>").join("")+'</tr></thead><tbody>';
+  for(let weekStart=new Date(monday);weekStart<=end;weekStart.setDate(weekStart.getDate()+7)){
+   html+="<tr>";
+   for(let col=0;col<7;col++){
+    const day=new Date(weekStart);day.setDate(weekStart.getDate()+col);
+    const date=day.getFullYear()+"-"+pad2(day.getMonth()+1)+"-"+pad2(day.getDate()),weekend=col>=5;
+    if(date<from||date>to){html+='<td class="special-total-empty'+(weekend?" special-total-weekend":"")+'"></td>';continue;}
+    const entry=byDate.get(date);
+    if(!entry){html+='<td class="special-total-empty'+(weekend?" special-total-weekend":"")+'"></td>';continue;}
+    const lastTwo=entry.sp.slice(-2),set=specialSetCode(lastTwo),shortDate=weeklyDateLabel(date);
+    html+='<td class="special-total-cell'+(weekend?" special-total-weekend":"")+'"><div class="special-total-number"><span>'+entry.sp.slice(0,3)+'</span><strong>'+lastTwo+'</strong></div><small>'+shortDate+'</small><div class="special-total-sum">Bộ: <strong>'+set+'</strong></div></td>';
+   }
+   html+="</tr>";
+  }
+  html+='</tbody></table>';
+  table.innerHTML=html;
+ }catch(e){table.innerHTML="Lỗi tải thống kê bộ: "+e.message;}
+}
 async function renderSpecialTotal(){
  const table=document.getElementById("specialTotalTable");
  const fromInput=document.getElementById("specialTotalFrom");
@@ -617,18 +698,7 @@ async function renderSpecialTotal(){
  if(!table||!fromInput||!toInput)return;
  table.innerHTML="Đang tải thống kê...";
  try{
-  if(!xsmbSpecialTotalRows){
-   const rows=parseCSV(await fetchCSV("xsmb.csv"));
-   if(rows.length<2)throw Error("CSV miền Bắc chưa có dữ liệu.");
-   const headers=rows[0].map(x=>String(x).replace(/^\\uFEFF/,"").trim());
-   const di=colIndex(headers,["date","ngay","ngày"]);
-   const si=colIndex(headers,["special","db","dacbiet","đặc biệt"]);
-   if(di<0||si<0)throw Error("Không tìm thấy cột ngày hoặc giải Đặc Biệt trong CSV XSMB.");
-   xsmbSpecialTotalRows=rows.slice(1).map(r=>({
-    date:String(r[di]||"").trim().slice(0,10),
-    sp:String(r[si]||"").trim().padStart(5,"0")
-   })).filter(x=>x.date.length===10&&x.sp).sort((a,b)=>a.date.localeCompare(b.date));
-  }
+  await ensureXsmbSpecialRows();
   const firstDate=xsmbSpecialTotalRows[0]?.date,lastDate=xsmbSpecialTotalRows.at(-1)?.date;
   if(!firstDate||!lastDate)throw Error("CSV XSMB không có kỳ quay hợp lệ.");
   const defaultStart=new Date(lastDate+"T12:00:00");
