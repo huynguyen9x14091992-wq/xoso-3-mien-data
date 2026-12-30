@@ -166,12 +166,12 @@ tr:nth-child(even) td{background:#f5f9fb}
 </div>
 </details>
 <details class="nav-dropdown position-stats-nav">
-<summary>THỐNG KÊ VỊ TRÍ</summary>
+<summary>THỐNG KÊ VỊ TRÍ LÔ TÔ</summary>
 <div class="nav-submenu">
 <a href="#position-stats" onclick="selectPositionStat('unique-mb')">Thống kê duy nhất (MB)</a>
-<a href="#position-stats" onclick="selectPositionStat('position-mt')">Thống kê vị trí XSMT</a>
-<a href="#position-stats" onclick="selectPositionStat('position-mn')">Thống kê vị trí XSMN</a>
-<a href="#position-stats" onclick="selectPositionStat('position-mb')">Thống kê vị trí (MB)</a>
+<a href="#position-stats" onclick="selectPositionStat('position-mt')">Loto MT</a>
+<a href="#position-stats" onclick="selectPositionStat('position-mn')">Loto MN</a>
+<a href="#position-stats" onclick="selectPositionStat('position-mb')">Loto MB</a>
 <a href="#position-stats" onclick="selectPositionStat('multiple-mb')">Thống kê vị trí về nhiều lần (MB)</a>
 <a href="#position-stats" onclick="selectPositionStat('continuous-mb')">Thống kê vị trí lật liên tục (MB)</a>
 <a href="#position-stats" onclick="selectPositionStat('loto-gan-mb')">Lô Gan</a>
@@ -336,11 +336,11 @@ tr:nth-child(even) td{background:#f5f9fb}
 <h3>Thống kê vị trí</h3>
 <nav class="position-region-tabs" aria-label="Nhóm thống kê vị trí">
 <a href="#position-stats" data-position-stat="unique-mb" class="active" onclick="selectPositionStat('unique-mb')">Thống kê duy nhất (MB)</a>
-<a href="#position-stats" data-position-stat="position-mt" onclick="selectPositionStat('position-mt')">Thống kê vị trí tại XSMT</a>
-<a href="#position-stats" data-position-stat="position-mn" onclick="selectPositionStat('position-mn')">Thống kê vị trí XSMN</a>
+<a href="#position-stats" data-position-stat="position-mt" onclick="selectPositionStat('position-mt')">Loto MT</a>
+<a href="#position-stats" data-position-stat="position-mn" onclick="selectPositionStat('position-mn')">Loto MN</a>
 </nav>
 <nav class="position-subcategories" aria-label="Danh mục thống kê vị trí Miền Bắc">
-<a href="#position-stats" data-position-stat="position-mb" onclick="selectPositionStat('position-mb')"><span class="hot">HOT</span> Thống kê vị trí (MB)</a>
+<a href="#position-stats" data-position-stat="position-mb" onclick="selectPositionStat('position-mb')"><span class="hot">HOT</span> Loto MB</a>
 <a href="#position-stats" data-position-stat="multiple-mb" onclick="selectPositionStat('multiple-mb')"><span class="hot">HOT</span> Thống kê vị trí về nhiều lần (MB)</a>
 <a href="#position-stats" data-position-stat="continuous-mb" onclick="selectPositionStat('continuous-mb')"><span class="hot">HOT</span> Thống kê vị trí lật liên tục (MB)</a>
 <a href="#position-stats" data-position-stat="loto-gan-mb" onclick="selectPositionStat('loto-gan-mb')">Lô Gan</a>
@@ -414,7 +414,7 @@ function updateRegionSections(){
  const isNorth=document.getElementById("region").value==="xsmb";
  document.querySelectorAll('[data-region-only="xsmb"]').forEach(el=>{el.hidden=!isNorth;});
 }
-const positionStatNames={"unique-mb":"Thống kê duy nhất (MB)","position-mt":"Thống kê vị trí tại XSMT","position-mn":"Thống kê vị trí XSMN","position-mb":"Thống kê vị trí (MB)","multiple-mb":"Thống kê vị trí về nhiều lần (MB)","continuous-mb":"Thống kê vị trí lật liên tục (MB)","loto-gan-mb":"Lô Gan"};
+const positionStatNames={"unique-mb":"Thống kê duy nhất (MB)","position-mt":"Loto MT","position-mn":"Loto MN","position-mb":"Loto MB","multiple-mb":"Thống kê vị trí về nhiều lần (MB)","continuous-mb":"Thống kê vị trí lật liên tục (MB)","loto-gan-mb":"Lô Gan"};
 function selectPositionStat(key){
  const title=document.getElementById("positionStatTitle"),status=document.getElementById("positionStatStatus"),panel=document.getElementById("lotoGanPanel");
  if(!positionStatNames[key]||!title||!status)return;
