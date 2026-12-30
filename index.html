@@ -348,7 +348,9 @@ async function loadData(){
   fullData=fr.slice(1).filter(r=>{const d=rowDate(r,fullHeaderCache);return d&&(!from||d>=from)&&(!to||d<=to);});
   digitData=dr.slice(1).filter(r=>{const d=rowDate(r,digitHeaderCache);return d&&(!from||d>=from)&&(!to||d<=to);});
   if(!fullData.length)throw Error("Không có dữ liệu trong khoảng ngày chọn. CSV có "+(fi<0?"không nhận diện được cột ngày":"cột ngày")+".");
-  renderDateSelect();renderFrequency();renderTop10();renderPositionStats();renderHeadTail();renderDailyRepeats();renderSpecialStats();renderAnnualSpecial();renderWeeklySpecial();renderSpecialTotal();renderMonthSpecialTable();showDetail();
+  renderDateSelect();renderFrequency();renderTop10();renderPositionStats();renderHeadTail();renderDailyRepeats();renderSpecialStats();
+  if(region==="xsmb"){renderAnnualSpecial();renderWeeklySpecial();renderSpecialTotal();renderMonthSpecialTable();}
+  showDetail();
   status.textContent="Tải thành công "+fullData.length+" bản ghi. "+(region==="xsmb"?"Miền Bắc thống kê theo ngày.":"Miền Nam/Trung thống kê theo tỉnh và ngày.");
  }catch(e){status.textContent="Lỗi tải dữ liệu: "+e.message;console.error("Lottery data loading error:",e);}
 }
