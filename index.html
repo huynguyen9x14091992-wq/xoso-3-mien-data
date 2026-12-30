@@ -668,7 +668,7 @@ async function renderSpecialSetStats(){
   const from=fromInput.value,to=toInput.value;
   if(from>to){table.innerHTML="Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.";return;}
   const selected=data.filter(x=>x.date>=from&&x.date<=to);
-  if(rangeInfo)rangeInfo.textContent="Dữ liệu hiển thị từ "+weeklyDateLabel(from)+" đến "+weeklyDateLabel(to);
+  if(rangeInfo)rangeInfo.textContent="Dữ liệu hiển thị từ "+weeklyDateLabel(from)+"-"+from.slice(0,4)+" đến "+weeklyDateLabel(to)+"-"+to.slice(0,4);
   if(!selected.length){table.innerHTML="Không có dữ liệu trong khoảng ngày đã chọn.";return;}
   const byDate=new Map(selected.map(x=>[x.date,x])),start=new Date(from+"T12:00:00"),end=new Date(to+"T12:00:00"),monday=new Date(start);
   monday.setDate(start.getDate()-((start.getDay()+6)%7));
