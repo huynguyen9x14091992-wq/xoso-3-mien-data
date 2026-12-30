@@ -497,7 +497,7 @@ function renderPositionLotoMB(){
  [6,5,4,3].forEach(span=>{
   const values=pairs.filter(x=>x.streak>=span);
   html+='<section class="position-loto-range"><h5 class="position-loto-range-title">'+listLabels[span]+' ('+values.length+')</h5><div class="position-loto-pairs">';
-  html+=values.length?values.map(x=>'<button type="button" class="position-loto-pair" title="'+x.p1.label+' ghép '+x.p2.label+' · lặp '+x.streak+' kỳ" onclick="openPositionLotoDetail(\''+x.p1.key+'\',\''+x.p2.key+'\',\''+x.value+'\','+x.streak+')">'+x.value+'</button>').join(""):'<span class="small">Không có cặp vị trí lặp trong biên độ này.</span>';
+  html+=values.length?values.map(x=>'<button type="button" class="position-loto-pair" title="'+x.p1.label+' ghép '+x.p2.label+' · lặp '+x.streak+' kỳ" onclick="openPositionLotoDetail(\''+x.p1.key+'\',\''+x.p2.key+'\',\''+x.value+'\','+span+')">'+x.value+'</button>').join(""):'<span class="small">Không có cặp vị trí lặp trong biên độ này.</span>';
   html+='</div></section>';
  });
  ranges.innerHTML=html;
