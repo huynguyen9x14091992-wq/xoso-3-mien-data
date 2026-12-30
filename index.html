@@ -81,6 +81,10 @@ tr:nth-child(even) td{background:#f5f9fb}
 .nav-submenu>a{display:block;padding:11px 14px;color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
 .nav-submenu>a:hover,.nav-submenu>a:focus{background:#f7e6e6;color:var(--red)}
 @media(max-width:700px){.main-nav>.nav-dropdown[open]{flex-basis:100%}.nav-submenu{position:static;min-width:0;box-shadow:none;border-left:0;border-right:0}.main-nav>.nav-dropdown[open]>.nav-submenu{width:100%}.main-nav>.nav-region{flex:1}}
+
+.number-box.repeat-two{background:#fff1c2!important;border-color:#e7ad38!important;color:#854d0e!important}
+.number-box.repeat-three{background:#dcfce7!important;border-color:#4ade80!important;color:#166534!important}
+.number-box.repeat-four{background:#ffe4e6!important;border-color:#e87985!important;color:#9f1239!important}
 </style></head><body>
 <header id="site-top"><h1>LOTTERY ANALYTICS</h1><p>Thống kê xổ số 3 miền</p></header><nav class="main-nav" aria-label="Điều hướng thống kê">
 <a class="nav-home" href="#site-top">TRANG CHỦ</a>
@@ -121,7 +125,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <button onclick="loadData()">Tải dữ liệu</button><p id="status">Đang tự tải dữ liệu...</p>
 </div></details>
 <div class="card" id="daily-results"><h3>Chi tiết kết quả và vị trí theo ngày</h3><label>Chọn ngày</label><select id="detailDate" onchange="showDetail()"><option value="">Chưa có dữ liệu</option></select>
-<div class="small"><span class="tag">Đỏ: Trùng nguyên số</span><span class="tag">Vàng: Trùng 2 số cuối</span></div><div id="detail"></div><div id="positionInfo"></div></div>
+<div class="small"><span class="tag">Vàng: Trùng 2 số cuối</span><span class="tag">Xanh lá: Trùng 3 số cuối</span><span class="tag">Đỏ: Trùng 4 số cuối (hoặc trùng nguyên số)</span></div><div id="detail"></div><div id="positionInfo"></div></div>
 <div class="card" id="annualSpecialCard">
 <h3>Thống kê giải Đặc Biệt theo năm (Miền Bắc)</h3>
 <p class="small">Bảng lịch giải Đặc Biệt theo ngày trong năm: cột là tháng, hàng là ngày. Có thể xem năm riêng hoặc so sánh hai năm.</p>
@@ -231,13 +235,13 @@ function showDetail(){
  const order={special:0,prize1:1,prize2:2,prize3:3,prize4:4,prize5:5,prize6:6,prize7:7};
  let allHtml="",summary=[];
  dayRows.forEach(row=>{
-  let province=pi>=0?String(row[pi]||"").trim():"Miền Bắc",results=[],fc={},lc={};
+  let province=pi>=0?String(row[pi]||"").trim():"Miền Bắc",results=[],suffix2={},suffix3={},suffix4={};
   function len(h){if(h==="special"||h==="prize1"||/^prize2_|^prize3_/.test(h))return 5;if(/^prize4_|^prize5_/.test(h))return 4;if(/^prize6_/.test(h))return 3;if(/^prize7_/.test(h))return 2;return 0;}
-  fullHeaderCache.forEach((h,i)=>{if(i===di||i===pi)return;let raw=row[i];if(raw==null||String(raw).trim()==="")return;let value=String(raw).trim().padStart(len(h),"0"),group=prizeGroup(h),l=value.slice(-2);results.push({h,group,prize:prizeName(h),value,l,i});fc[value]=(fc[value]||0)+1;lc[l]=(lc[l]||0)+1;});
+  fullHeaderCache.forEach((h,i)=>{if(i===di||i===pi)return;let raw=row[i];if(raw==null||String(raw).trim()==="")return;let value=String(raw).trim().padStart(len(h),"0"),group=prizeGroup(h),l2=value.slice(-2),l3=value.length>=3?value.slice(-3):"",l4=value.length>=4?value.slice(-4):"";results.push({h,group,prize:prizeName(h),value,l2,l3,l4,i});suffix2[l2]=(suffix2[l2]||0)+1;if(l3)suffix3[l3]=(suffix3[l3]||0)+1;if(l4)suffix4[l4]=(suffix4[l4]||0)+1;});
   results.sort((a,b)=>(order[a.group]??99)-(order[b.group]??99)||a.i-b.i);
   let groups=[];results.forEach(x=>{let g=groups.find(g=>g.key===x.group);if(!g){g={key:x.group,name:x.prize,items:[]};groups.push(g);}g.items.push(x);});
   allHtml+=`<h4>${province} — ${date}</h4><table class="result-grid"><thead><tr><th>Giải</th><th>Kết quả</th></tr></thead><tbody>`;
-  groups.forEach(g=>{allHtml+=`<tr><td class="prize-name">${g.name}</td><td>`;g.items.forEach(x=>{let c="number-box";if(fc[x.value]>1)c+=" repeat";else if(lc[x.l]>1)c+=" last-repeat";allHtml+=`<span class="${c}" title="${x.h}">${x.value}</span>`;});allHtml+="</td></tr>";});
+  groups.forEach(g=>{allHtml+=`<tr><td class="prize-name">${g.name}</td><td>`;g.items.forEach(x=>{let c="number-box";if(x.l4&&suffix4[x.l4]>1)c+=" repeat-four";else if(x.l3&&suffix3[x.l3]>1)c+=" repeat-three";else if(suffix2[x.l2]>1)c+=" repeat-two";allHtml+=`<span class="${c}" title="${x.h}">${x.value}</span>`;});allHtml+="</td></tr>";});
   allHtml+="</tbody></table>";summary.push(`${province}: ${results.length} số`);
  });
  document.getElementById("detail").innerHTML=allHtml;
