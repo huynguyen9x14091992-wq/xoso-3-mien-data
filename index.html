@@ -67,16 +67,51 @@ tr:nth-child(even) td{background:#f5f9fb}
 .stat-cell{background:#eaf3fb!important;color:#1e3a5f!important;border:1px solid #c5d9eb}
 .stat-cell strong{color:#b4232d!important}
 .hot-cell{background:#ffe4e6!important;color:#9f1239!important}
+
+.main-nav{align-items:stretch}
+.main-nav>.nav-home,.main-nav>.nav-dropdown>summary,.main-nav>.nav-region{display:flex;align-items:center;justify-content:center;min-height:42px;color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:12px 15px;border:0;border-right:1px solid #ffffff20;white-space:nowrap;cursor:pointer}
+.main-nav>.nav-dropdown{position:relative}
+.main-nav>.nav-dropdown>summary{list-style:none}
+.main-nav>.nav-dropdown>summary::-webkit-details-marker{display:none}
+.main-nav>.nav-dropdown>summary::after{content:" ▾";font-size:11px;opacity:.8}
+.main-nav>.nav-home:hover,.main-nav>.nav-dropdown>summary:hover,.main-nav>.nav-dropdown[open]>summary,.main-nav>.nav-region:hover{background:var(--red);color:#fff}
+.main-nav>.nav-region{background:transparent;border-radius:0;margin:0}
+.nav-submenu{display:none;position:absolute;top:100%;left:0;min-width:235px;padding:5px 0;background:#fff;border:1px solid #d4dbe2;box-shadow:0 5px 15px #0002;z-index:30}
+.nav-dropdown[open]>.nav-submenu{display:flex;flex-direction:column}
+.nav-submenu>a{display:block;padding:11px 14px;color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+.nav-submenu>a:hover,.nav-submenu>a:focus{background:#f7e6e6;color:var(--red)}
+@media(max-width:700px){.main-nav>.nav-dropdown[open]{flex-basis:100%}.nav-submenu{position:static;min-width:0;box-shadow:none;border-left:0;border-right:0}.main-nav>.nav-dropdown[open]>.nav-submenu{width:100%}.main-nav>.nav-region{flex:1}}
 </style></head><body>
-<header><h1>LOTTERY ANALYTICS</h1><p>Thống kê xổ số 3 miền</p></header><nav class="main-nav" aria-label="Điều hướng thống kê">
-<a href="#data-panel" onclick="document.getElementById('data-panel').open=true">TÙY CHỌN</a>
-<a href="#daily-results">SỔ KẾT QUẢ</a>
-<a href="#annual-special">THỐNG KÊ ĐB NĂM</a>
-<a href="#weekly-monthly-special">THỐNG KÊ ĐB THÁNG / TUẦN</a>
-<a href="#frequency-panel">TẦN SUẤT LÔ TÔ</a>
-<a href="#top10-panel">TOP 10</a>
-<a href="#position-panel">VỊ TRÍ LẶP</a>
-<a href="#head-tail-panel">ĐẦU - ĐUÔI</a>
+<header id="site-top"><h1>LOTTERY ANALYTICS</h1><p>Thống kê xổ số 3 miền</p></header><nav class="main-nav" aria-label="Điều hướng thống kê">
+<a class="nav-home" href="#site-top">TRANG CHỦ</a>
+<details class="nav-dropdown">
+<summary>SỔ KẾT QUẢ</summary>
+<div class="nav-submenu">
+<a href="#daily-results">Kết quả theo ngày</a>
+<a href="#data-panel" onclick="document.getElementById('data-panel').open=true">Chọn ngày và miền</a>
+</div>
+</details>
+<details class="nav-dropdown">
+<summary>THỐNG KÊ</summary>
+<div class="nav-submenu">
+<a href="#annualSpecialCard">Giải Đặc Biệt theo năm</a>
+<a href="#special-month-grid">Bảng Đặc Biệt theo tháng</a>
+<a href="#weekly-monthly-special">Giải Đặc Biệt theo tuần / tháng</a>
+<a href="#frequency-panel">Tần suất lô tô</a>
+</div>
+</details>
+<details class="nav-dropdown">
+<summary>PHÂN TÍCH</summary>
+<div class="nav-submenu">
+<a href="#top10-panel">Top 10 số xuất hiện nhiều</a>
+<a href="#position-panel">Vị trí lặp</a>
+<a href="#head-tail-panel">Thống kê đầu - đuôi</a>
+<a href="#repeat-panel">Thống kê số lặp</a>
+</div>
+</details>
+<button class="nav-region" type="button" onclick="selectRegion('xsmb')">XSMB</button>
+<button class="nav-region" type="button" onclick="selectRegion('xsmn')">XSMN</button>
+<button class="nav-region" type="button" onclick="selectRegion('xsmt')">XSMT</button>
 </nav><main>
 <details class="card data-options" id="data-panel">
 <summary>Tùy chọn dữ liệu</summary>
@@ -157,6 +192,13 @@ function colIndex(headers,names){
 function rowDate(row,headers){
  const i=colIndex(headers,["date","ngay","ngày"]);
  return String(row[i>=0?i:0]||"").trim().slice(0,10);
+}
+async function selectRegion(region){
+ const select=document.getElementById("region");
+ select.value=region;
+ const panel=document.getElementById("data-panel");
+ if(panel)panel.open=true;
+ await loadData();
 }
 async function loadData(){
  const region=document.getElementById("region").value,from=document.getElementById("dateFrom").value,to=document.getElementById("dateTo").value,status=document.getElementById("status");
