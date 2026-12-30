@@ -317,7 +317,7 @@ function renderAnnualSpecial(){
   date:String(r[di]||"").trim().slice(0,10),
   sp:String(r[si]||"").trim().padStart(5,"0"),
   province:pi>=0?String(r[pi]||"").trim():""
- })).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x.date)&&x.sp);
+ })).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&x.sp);
  const years=[...new Set(data.map(x=>x.date.slice(0,4)))].sort();
  if(!years.length){box.innerHTML="Chưa có dữ liệu năm.";return;}
 
