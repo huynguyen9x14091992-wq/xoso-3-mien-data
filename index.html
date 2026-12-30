@@ -170,8 +170,6 @@ tr:nth-child(even) td{background:#f5f9fb}
 <summary>PHÂN TÍCH</summary>
 <div class="nav-submenu">
 <a href="#top10-panel">Top 10 số xuất hiện nhiều</a>
-<a href="#head-tail-panel">Thống kê đầu - đuôi</a>
-<a href="#repeat-panel">Thống kê số lặp</a>
 </div>
 </details>
 <button class="nav-region" type="button" onclick="selectRegion('xsmb')">XSMB</button>
@@ -195,7 +193,6 @@ tr:nth-child(even) td{background:#f5f9fb}
 <a href="#special-month-grid">TK tháng</a>
 <a class="active" href="#annualSpecialCard" aria-current="page">TK năm</a>
 <a href="#specialTotalCard">TK tổng</a>
-<a href="#head-tail-panel">TK đầu đuôi</a>
 </nav>
 <h3>Bảng đặc biệt miền Bắc theo năm</h3>
 <div class="annual-year-controls">
@@ -218,7 +215,6 @@ tr:nth-child(even) td{background:#f5f9fb}
 <a href="#special-month-grid">TK tháng</a>
 <a href="#annualSpecialCard">TK năm</a>
 <a href="#specialTotalCard">TK tổng</a>
-<a href="#head-tail-panel">TK đầu đuôi</a>
 </nav>
 <h3 id="weeklySpecialTitle">Bảng đặc biệt miền Bắc theo tuần</h3>
 <div class="annual-year-controls">
@@ -246,7 +242,6 @@ tr:nth-child(even) td{background:#f5f9fb}
 <a href="#special-month-grid">TK tháng</a>
 <a href="#annualSpecialCard">TK năm</a>
 <a class="active" href="#specialTotalCard" aria-current="page">TK tổng</a>
-<a href="#head-tail-panel">TK đầu đuôi ĐB</a>
 </nav>
 <h3>Bảng thống kê giải Đặc Biệt theo tổng</h3>
 <div class="special-total-date-controls">
@@ -269,8 +264,6 @@ tr:nth-child(even) td{background:#f5f9fb}
 <label>Chọn kỳ</label><select id="specialPeriodSelect" onchange="renderSpecialStats()"><option value="">Tất cả</option></select><span id="specialProvinceControls" hidden><label for="specialProvinceSelect">Chọn tỉnh</label><select id="specialProvinceSelect" onchange="renderSpecialStats()"><option value="">Tất cả tỉnh (gộp)</option></select></span><div id="specialStats"></div></div>
 <div class="card" id="frequency-panel"><h3>Thống kê tần suất 00–99</h3><p class="small">Tần suất 2 số cuối trong khoảng ngày đã chọn.</p><div id="stats"></div></div>
 <div class="card" id="top10-panel"><h3>Top 10 số xuất hiện nhiều</h3><div id="top"></div></div>
-<div class="card" id="head-tail-panel"><h3>Thống kê theo đầu - đuôi</h3><div id="headTail"></div></div>
-<div class="card" id="repeat-panel"><h3>Thống kê số lặp</h3><div id="dailyRepeats"></div></div>
 </main><script>
 // Normalize CSV prize column headers into prize groups and display labels.
 // Handles common header styles: special, prize1, prize2_1, GDB, G1, etc.
@@ -346,7 +339,7 @@ async function loadData(){
   fullData=fr.slice(1).filter(r=>{const d=rowDate(r,fullHeaderCache);return d&&(!from||d>=from)&&(!to||d<=to);});
   digitData=dr.slice(1).filter(r=>{const d=rowDate(r,digitHeaderCache);return d&&(!from||d>=from)&&(!to||d<=to);});
   if(!fullData.length)throw Error("Không có dữ liệu trong khoảng ngày chọn. CSV có "+(fi<0?"không nhận diện được cột ngày":"cột ngày")+".");
-  renderDateSelect();renderFrequency();renderTop10();renderHeadTail();renderDailyRepeats();renderSpecialStats();
+  renderDateSelect();renderFrequency();renderTop10();renderSpecialStats();
   if(region==="xsmb"){renderAnnualSpecial();renderWeeklySpecial();renderSpecialTotal();renderMonthSpecialTable();}
   showDetail();
   status.textContent="Tải thành công "+fullData.length+" bản ghi. "+(region==="xsmb"?"Miền Bắc thống kê theo ngày.":"Miền Nam/Trung thống kê theo tỉnh và ngày.");
@@ -454,8 +447,6 @@ function showDetail(){
 }
 function renderFrequency(){let c=Array(100).fill(0);digitData.forEach(r=>r.slice(1).forEach(v=>{if(/^\d{1,2}$/.test(v))c[Number(v)]++;}));countsCache=c;let max=Math.max(...c),min=Math.min(...c),h='<div class="stat-grid">';c.forEach((n,i)=>h+=`<div class="stat-cell ${n===max&&max>0?"hot-cell":n===min?"cold-cell":""}"><strong>${pad2(i)}</strong>${n}</div>`);document.getElementById("stats").innerHTML=h+"</div>";}
 function renderTop10(){document.getElementById("top").innerHTML=countsCache.map((count,number)=>({number,count})).sort((a,b)=>b.count-a.count||a.number-b.number).slice(0,10).map(x=>`<span class="tag hot">${pad2(x.number)} (${x.count} lần)</span>`).join("");}
-function renderHeadTail(){let a=Array(10).fill(0),b=Array(10).fill(0);digitData.forEach(r=>r.slice(1).forEach(v=>{if(/^\d{1,2}$/.test(v)){let n=pad2(v);a[+n[0]]++;b[+n[1]]++;}}));let h="<table><thead><tr><th>Đầu</th><th>Lần</th><th>Đuôi</th><th>Lần</th></tr></thead><tbody>";for(let i=0;i<10;i++)h+=`<tr><td>${i}</td><td>${a[i]}</td><td>${i}</td><td>${b[i]}</td></tr>`;document.getElementById("headTail").innerHTML=h+"</tbody></table>";}
-function renderDailyRepeats(){let all={};digitData.forEach(r=>r.slice(1).forEach(v=>{if(/^\d{1,2}$/.test(v)){let n=pad2(v);all[n]=(all[n]||0)+1;}}));let rep=Object.entries(all).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]);document.getElementById("dailyRepeats").innerHTML=rep.length?rep.slice(0,30).map(x=>`<span class="tag hot">${x[0]} (${x[1]} lần)</span>`).join(""):"Không có số lặp.";}
 function weekKey(date){let d=new Date(date+"T00:00:00"),day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
 function renderSpecialStats(){
  const period=document.getElementById("specialPeriod").value,sel=document.getElementById("specialPeriodSelect"),out=document.getElementById("specialStats");
