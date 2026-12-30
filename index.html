@@ -144,7 +144,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 .special-total-sum strong{color:#bd252b;font-size:14px}
 @media(max-width:700px){.special-total-date-controls{grid-template-columns:45px 1fr;gap:8px;margin-left:0;margin-right:0}.special-total-table{min-width:650px}}
 
-.regional-date-tabs{display:flex;gap:4px;overflow-x:auto;margin:4px 0 0;background:var(--nav);padding:0 4px;white-space:nowrap}.regional-date-tabs button{margin:0;border:0;border-radius:7px 7px 0 0;background:var(--nav);padding:9px 13px}.regional-date-tabs button.active{background:var(--red)}.regional-date-tabs button:disabled{opacity:.45;cursor:default}.regional-results-title{background:var(--red);color:#fff;text-align:center;font-weight:700;padding:9px;margin-bottom:0}.regional-results-scroll{overflow:auto;border:2px solid #89939a}.regional-results-table{width:100%;min-width:560px;table-layout:fixed}.regional-results-table th,.regional-results-table td{border:1px solid #d5dde3;padding:5px 8px;background:#fff}.regional-results-table th{background:#dceef7}.regional-results-table th:first-child,.regional-results-table td:first-child{width:78px}.regional-results-table .regional-prize{font-size:13px;color:var(--nav);font-weight:600}.regional-results-table .regional-special{color:#f00;font-weight:700}.regional-number{display:block;font-size:clamp(16px,2.2vw,24px);line-height:1.42;font-weight:700;color:#252b35;white-space:nowrap}.regional-special .regional-number{color:#f00}.regional-display-mode{display:flex;justify-content:flex-end;gap:14px;padding:8px;background:#eceeef}.regional-display-mode label{display:inline-flex;align-items:center;gap:3px;cursor:pointer}.regional-display-mode input{accent-color:#e3483a;margin:0}@media(max-width:700px){.regional-results-table{min-width:480px}.regional-date-tabs button{padding:9px 10px;font-size:12px}.regional-display-mode{justify-content:flex-start}}#regionalDateTabs[hidden],#regionalDisplayMode[hidden],#detailDateControls[hidden]{display:none!important}</style></head><body>
+.regional-date-tabs{display:flex;gap:4px;overflow-x:auto;margin:4px 0 0;background:var(--nav);padding:0 4px;white-space:nowrap}.regional-date-tabs button{margin:0;border:0;border-radius:7px 7px 0 0;background:var(--nav);padding:9px 13px}.regional-date-tabs button.active{background:var(--red)}.regional-date-tabs button:disabled{opacity:.45;cursor:default}.regional-results-title{background:var(--red);color:#fff;text-align:center;font-weight:700;padding:9px;margin-bottom:0}.regional-results-scroll{overflow:auto;border:2px solid #89939a}.regional-results-table{width:100%;min-width:560px;table-layout:fixed}.regional-results-table th,.regional-results-table td{border:1px solid #d5dde3;padding:5px 8px;background:#fff}.regional-results-table th{background:#dceef7}.regional-results-table th:first-child,.regional-results-table td:first-child{width:78px}.regional-results-table .regional-prize{font-size:13px;color:var(--nav);font-weight:600}.regional-results-table .regional-special{color:#f00;font-weight:700}.regional-number{display:block;font-size:clamp(16px,2.2vw,24px);line-height:1.42;font-weight:700;color:#252b35;white-space:nowrap}.regional-special .regional-number{color:#f00}.regional-display-mode{display:flex;justify-content:flex-end;gap:14px;padding:8px;background:#eceeef}.regional-display-mode label{display:inline-flex;align-items:center;gap:3px;cursor:pointer}.regional-display-mode input{accent-color:#e3483a;margin:0}@media(max-width:700px){.regional-results-table{min-width:480px}.regional-date-tabs button{padding:9px 10px;font-size:12px}.regional-display-mode{justify-content:flex-start}}#regionalDateTabs[hidden],#regionalDisplayMode[hidden],#detailDateControls[hidden]{display:none!important}[data-region-only="xsmb"][hidden]{display:none!important}</style></head><body>
 <header id="site-top"><h1>LOTTERY ANALYTICS</h1><p>Thống kê xổ số 3 miền</p></header><nav class="main-nav" aria-label="Điều hướng thống kê">
 <a class="nav-home" href="#site-top">TRANG CHỦ</a>
 <details class="nav-dropdown">
@@ -157,11 +157,11 @@ tr:nth-child(even) td{background:#f5f9fb}
 <details class="nav-dropdown">
 <summary>THỐNG KÊ</summary>
 <div class="nav-submenu">
-<a href="#annualSpecialCard">Giải Đặc Biệt theo năm</a>
-<a href="#special-month-grid">Bảng Đặc Biệt theo tháng</a>
-<a href="#weeklySpecialCard">Giải Đặc Biệt theo tuần</a>
+<a data-region-only="xsmb" href="#annualSpecialCard">Giải Đặc Biệt theo năm</a>
+<a data-region-only="xsmb" href="#special-month-grid">Bảng Đặc Biệt theo tháng</a>
+<a data-region-only="xsmb" href="#weeklySpecialCard">Giải Đặc Biệt theo tuần</a>
 <a href="#weekly-monthly-special">Tần suất Đặc Biệt theo tuần / tháng</a>
-<a href="#specialTotalCard">Tổng 2 số cuối giải Đặc Biệt</a>
+<a data-region-only="xsmb" href="#specialTotalCard">Tổng 2 số cuối giải Đặc Biệt</a>
 <a href="#specialTotalCard">Tổng 2 số cuối giải Đặc Biệt</a>
 <a href="#frequency-panel">Tần suất lô tô</a>
 </div>
@@ -188,7 +188,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 </div></details>
 <div class="card" id="daily-results"><h3>Chi tiết kết quả và vị trí theo ngày</h3><div id="detailDateControls"><label>Chọn ngày</label><select id="detailDate" onchange="showDetail()"><option value="">Chưa có dữ liệu</option></select></div><div id="regionalDateTabs" class="regional-date-tabs" hidden></div><div id="regionalDisplayMode" class="regional-display-mode" hidden><label><input type="radio" name="regionalDigits" value="0" checked onclick="setRegionalDigits(0)">Đầy đủ</label><label><input type="radio" name="regionalDigits" value="2" onclick="setRegionalDigits(2)">2 số</label><label><input type="radio" name="regionalDigits" value="3" onclick="setRegionalDigits(3)">3 số</label></div>
 <div class="small"><span class="tag">Vàng: Trùng 2 số cuối</span><span class="tag">Xanh lá: Trùng 3 số cuối</span><span class="tag">Đỏ: Trùng 4 số cuối (hoặc trùng nguyên số)</span></div><div id="detail"></div><div id="positionInfo"></div></div>
-<div class="card annual-card" id="annualSpecialCard">
+<div class="card annual-card" id="annualSpecialCard" data-region-only="xsmb">
 <div class="annual-kicker">KQ XSMB Xổ số Miền Bắc</div>
 <nav class="annual-tabs" aria-label="Thống kê giải Đặc Biệt">
 <a href="#weekly-monthly-special">TK GĐB</a>
@@ -211,7 +211,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <div class="annual-year-buttons" id="annualYearButtons"></div>
 <div id="annualSpecialTable"></div>
 </div>
-<div class="card annual-card weekly-special-card" id="weeklySpecialCard">
+<div class="card annual-card weekly-special-card" id="weeklySpecialCard" data-region-only="xsmb">
 <div class="annual-kicker">KQ XSMB Xổ số Miền Bắc</div>
 <nav class="annual-tabs" aria-label="Thống kê giải Đặc Biệt">
 <a href="#weekly-monthly-special">TK GĐB</a>
@@ -239,7 +239,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <label><input type="radio" name="weeklyMode" value="sum" onchange="renderWeeklySpecial()"> Tổng</label>
 </div>
 </div>
-<div class="card annual-card special-total-card" id="specialTotalCard">
+<div class="card annual-card special-total-card" id="specialTotalCard" data-region-only="xsmb">
 <div class="annual-kicker">KQ XSMB Xổ số Miền Bắc</div>
 <nav class="annual-tabs" aria-label="Thống kê giải Đặc Biệt">
 <a href="#weekly-monthly-special">TK GĐB</a>
@@ -260,7 +260,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <p class="special-total-range" id="specialTotalRange">Đang tải dữ liệu XSMB...</p>
 <div class="special-total-table-scroll" id="specialTotalTable"></div>
 </div>
-<div class="card" id="special-month-grid"><h3>Bảng đặc biệt miền Bắc theo tháng</h3>
+<div class="card" id="special-month-grid" data-region-only="xsmb"><h3>Bảng đặc biệt miền Bắc theo tháng</h3>
 <label>Chọn tháng</label><select id="specialMonth">
 <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12" selected>12</option></select>
 <button type="button" onclick="renderMonthSpecialTable()">Xem kết quả</button>
@@ -323,6 +323,10 @@ function rowDate(row,headers){
  const i=colIndex(headers,["date","ngay","ngày"]);
  return String(row[i>=0?i:0]||"").trim().slice(0,10);
 }
+function updateRegionSections(){
+ const isNorth=document.getElementById("region").value==="xsmb";
+ document.querySelectorAll('[data-region-only="xsmb"]').forEach(el=>{el.hidden=!isNorth;});
+}
 async function selectRegion(region){
  const select=document.getElementById("region");
  select.value=region;
@@ -332,6 +336,7 @@ async function selectRegion(region){
 }
 async function loadData(){
  const region=document.getElementById("region").value,from=document.getElementById("dateFrom").value,to=document.getElementById("dateTo").value,status=document.getElementById("status");
+ updateRegionSections();
  status.textContent="Đang tải dữ liệu...";
  try{
   const [a,b]=await Promise.all([fetchCSV(region+".csv"),fetchCSV(region+"-2-digits.csv")]);
