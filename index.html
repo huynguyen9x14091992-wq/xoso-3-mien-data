@@ -433,7 +433,96 @@ function selectPositionStat(key){
  if(gan)renderLotoGan();if(mb){if(document.getElementById("region").value!=="xsmb"){document.getElementById("region").value="xsmb";loadData();}else renderPositionLotoMB();}
 }
 function selectLotoGanRegion(region){if(!["xsmb","xsmt","xsmn"].includes(region))return;document.getElementById("region").value=region;document.querySelectorAll("[data-loto-gan-region]").forEach(b=>b.classList.toggle("active",b.dataset.lotoGanRegion===region));loadData();}
-function renderLotoGan(){
+let positionLotoTargetDate="";
+let positionLotoState=null;
+function positionLotoWidth(header){
+ const group=prizeGroup(header);
+ if(group==="special"||group==="prize1"||group==="prize2"||group==="prize3")return 5;
+ if(group==="prize4"||group==="prize5")return 4;
+ if(group==="prize6")return 3;
+ if(group==="prize7")return 2;
+ return 0;
+}
+function positionLotoAddDays(date,amount){
+ const d=new Date(date+"T12:00:00");d.setDate(d.getDate()+amount);
+ return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+}
+function positionLotoDateLabel(date){return date.slice(8,10)+"-"+date.slice(5,7);}
+function renderPositionLotoMB(){
+ const panel=document.getElementById("positionLotoMBPanel"),tabs=document.getElementById("positionLotoDateTabs"),ranges=document.getElementById("positionLotoRanges");
+ if(!panel||panel.hidden||!tabs||!ranges||document.getElementById("region").value!=="xsmb"||!allFullData.length||!allDigitData.length)return;
+ const dateIndex=colIndex(fullHeaderCache,["date","ngay","ngày"]),digitDateIndex=colIndex(digitHeaderCache,["date","ngay","ngày"]);
+ const provinceIndex=colIndex(fullHeaderCache,["province","tinh","tỉnh"]),digitProvinceIndex=colIndex(digitHeaderCache,["province","tinh","tỉnh"]);
+ const headers=fullHeaderCache.map((name,index)=>({name,index,width:positionLotoWidth(name)})).filter(x=>x.index!==dateIndex&&x.index!==provinceIndex&&x.width>0);
+ const rowsByDate=new Map();
+ allFullData.forEach(row=>{const date=String(row[dateIndex]||"").trim().slice(0,10);if(date)rowsByDate.set(date,row);});
+ const lotoByDate=new Map(),lotoRowsByDate=new Map();
+ allDigitData.forEach(row=>{
+  const date=String(row[digitDateIndex]||"").trim().slice(0,10);if(!date)return;
+  if(!lotoByDate.has(date)){lotoByDate.set(date,new Set());lotoRowsByDate.set(date,[]);}
+  row.forEach((raw,i)=>{if(i===digitDateIndex||i===digitProvinceIndex)return;const v=String(raw||"").trim();if(/^[0-9]{1,2}$/.test(v)){const value=v.padStart(2,"0");lotoByDate.get(date).add(value);lotoRowsByDate.get(date).push(value);}});
+ });
+ const dates=[...rowsByDate.keys()].filter(d=>lotoByDate.has(d)).sort();
+ if(!dates.length){ranges.innerHTML='<p class="small">Không có dữ liệu XSMB để thống kê.</p>';return;}
+ const latest=dates[dates.length-1],todayNow=new Date().toISOString().slice(0,10),today=todayNow>latest?todayNow:latest;
+ const options=[{date:positionLotoAddDays(today,1),label:"Ngày mai"},{date:today,label:"Hôm nay"},{date:positionLotoAddDays(today,-1),label:"Hôm qua"}];
+ dates.slice().reverse().forEach(date=>{if(!options.some(x=>x.date===date)&&options.length<9)options.push({date,label:positionLotoDateLabel(date)});});
+ if(!positionLotoTargetDate||!options.some(x=>x.date===positionLotoTargetDate))positionLotoTargetDate=today;
+ tabs.innerHTML=options.map(o=>'<button type="button" class="'+(o.date===positionLotoTargetDate?"active":"")+'" onclick="selectPositionLotoDate(\''+o.date+'\')">'+o.label+'</button>').join("");
+ const targetDate=positionLotoTargetDate,sourceIndex=dates.reduce((idx,d,i)=>d<targetDate?i:idx,-1);
+ document.getElementById("positionLotoHeading").textContent="Loto MB Miền Bắc · Kỳ "+positionLotoDateLabel(targetDate);
+ if(sourceIndex<0){ranges.innerHTML='<p class="small">Chưa có kết quả kỳ trước để lập thống kê.</p>';document.getElementById("positionLotoDetail").innerHTML="";return;}
+ const draws=dates.map(date=>{
+  const row=rowsByDate.get(date),digits=new Map();
+  headers.forEach(h=>{const raw=String(row[h.index]||"").trim();if(!raw)return;const value=raw.padStart(h.width,"0").slice(-h.width);for(let offset=0;offset<h.width;offset++)digits.set(h.name+"|"+offset,value[value.length-1-offset]);});
+  return {date,row,digits,loto:lotoByDate.get(date),lotoValues:lotoRowsByDate.get(date)};
+ });
+ const positions=[];headers.forEach(h=>{for(let offset=0;offset<h.width;offset++)positions.push({key:h.name+"|"+offset,header:h.name,headerIndex:h.index,slot:h.name,offset,label:prizeName(h.name)+" · số thứ "+(offset+1)+" từ phải"});});
+ const current=draws[sourceIndex],transitions=Math.min(6,sourceIndex);
+ const pairs=[];
+ for(let i=0;i<positions.length;i++)for(let j=0;j<positions.length;j++){
+  const p1=positions[i],p2=positions[j];if(p1.slot===p2.slot)continue;
+  let streak=0;
+  for(let t=sourceIndex;t>=Math.max(1,sourceIndex-5);t--){
+   const prev=draws[t-1],next=draws[t],candidate=prev.digits.get(p1.key)+prev.digits.get(p2.key);
+   if(candidate.length===2&&next.loto.has(candidate))streak++;else break;
+  }
+  if(streak<3)continue;
+  const first=current.digits.get(p1.key),second=current.digits.get(p2.key);if(first==null||second==null)continue;
+  pairs.push({p1,p2,value:first+"-"+second,streak});
+ }
+ const selectedTarget=dates.includes(targetDate)?draws[dates.indexOf(targetDate)]:null;
+ const listLabels={6:"Biên độ 6 ngày",5:"Biên độ 5 ngày",4:"Biên độ 4 ngày",3:"Biên độ 3 ngày"};
+ let html="";
+ [6,5,4,3].forEach(span=>{
+  const values=pairs.filter(x=>x.streak>=span);
+  html+='<section class="position-loto-range"><h5 class="position-loto-range-title">'+listLabels[span]+' ('+values.length+')</h5><div class="position-loto-pairs">';
+  html+=values.length?values.map(x=>'<button type="button" class="position-loto-pair" title="'+x.p1.label+' ghép '+x.p2.label+' · lặp '+x.streak+' kỳ" onclick="openPositionLotoDetail(\''+x.p1.key+'\',\''+x.p2.key+'\',\''+x.value+'\','+x.streak+')">'+x.value+'</button>').join(""):'<span class="small">Không có cặp vị trí lặp trong biên độ này.</span>';
+  html+='</div></section>';
+ });
+ ranges.innerHTML=html;
+ positionLotoState={dates,draws,positions,pairs,sourceIndex,targetDate,selectedTarget,headers};
+ document.getElementById("positionLotoDetail").innerHTML="";
+}
+function selectPositionLotoDate(date){positionLotoTargetDate=date;renderPositionLotoMB();}
+function openPositionLotoDetail(key1,key2,value,streak){
+ const state=positionLotoState,box=document.getElementById("positionLotoDetail");if(!state||!box)return;
+ const p1=state.positions.find(p=>p.key===key1),p2=state.positions.find(p=>p.key===key2),source=state.draws[state.sourceIndex];if(!p1||!p2||!source)return;
+ const digits=value.replace("-",""),reverse=digits[1]+digits[0],groupOrder=["special","prize1","prize2","prize3","prize4","prize5","prize6","prize7"],byGroup=new Map();
+ state.headers.forEach(h=>{const group=prizeGroup(h.name);if(!byGroup.has(group))byGroup.set(group,[]);const raw=String(source.row[h.index]||"").trim();if(!raw)return;const padded=raw.padStart(h.width,"0").slice(-h.width);byGroup.get(group).push({header:h.name,value:padded});});
+ let html='<h4>Chi tiết Thống kê vị trí đã chọn</h4><p class="small">Kết quả XSMB ngày '+source.date.split("-").reverse().join("/")+' · cặp vị trí '+p1.label+' ghép '+p2.label+'</p><table class="position-detail-table"><thead><tr><th>Giải</th><th>Kết quả</th></tr></thead><tbody>';
+ groupOrder.forEach(group=>{const items=byGroup.get(group)||[];if(!items.length)return;html+='<tr><th>'+prizeName(group)+'</th><td>';items.forEach(item=>{const hit=item.value.slice(-2)===digits||item.value.slice(-2)===reverse;html+='<span class="position-detail-number'+(hit?" position-loto-hit":"")+'">';for(let k=0;k<item.value.length;k++){const offset=item.value.length-1-k,mark=(item.header===p1.header&&offset===p1.offset)||(item.header===p2.header&&offset===p2.offset);html+=mark?'<span class="position-source-digit">'+item.value[k]+'</span>':item.value[k];}html+='</span>';});html+='</td></tr>';});
+ html+='</tbody></table>';
+ const priorValues=[];
+ for(let i=Math.max(0,state.sourceIndex-6);i<state.sourceIndex;i++){const draw=state.draws[i],next=state.draws[i+1];if(!next||!next.loto.has(draw.digits.get(key1)+draw.digits.get(key2)))continue;priorValues.push(draw.digits.get(key1)+"-"+draw.digits.get(key2));}
+ const target=state.selectedTarget,actual=target?(target.loto.has(digits)?"Có":"Không"):"Chưa có kết quả";
+ html+='<div class="position-loto-info"><strong>Thông tin Thống kê vị trí</strong><br>Thống kê vị trí loto cho kỳ tiếp theo theo: <b>'+value+'</b> · cùng vị trí đã lặp '+streak+' kỳ.<br>Thống kê vị trí loto ở các kỳ trước đã có: '+(priorValues.length?priorValues.join(", "):"chưa có trong 6 kỳ gần nhất")+'.<br>Loto '+digits+' trong kỳ '+state.targetDate.split("-").reverse().join("/")+' : <b>'+actual+'</b>.</div>';
+ const heads=Array.from({length:10},()=>[]),tails=Array.from({length:10},()=>[]);
+ source.lotoValues.forEach(v=>{heads[Number(v[0])].push(v[1]);tails[Number(v[1])].push(v[0]);});
+ html+='<h4>Bảng Lô Tô Miền Bắc · '+source.date.split("-").reverse().join("/")+'</h4><table class="position-loto-table"><thead><tr><th>Đầu</th><th>Đuôi</th><th>Đầu</th><th>Đuôi</th></tr></thead><tbody>';
+ for(let n=0;n<10;n++)html+='<tr><th class="position-loto-head">'+n+'</th><td>'+(heads[n].length?heads[n].join(","):"-")+'</td><td>'+(tails[n].length?tails[n].join(","):"-")+'</td><th class="position-loto-head">'+n+'</th></tr>';
+ box.innerHTML=html+'</tbody></table>';
+}function renderLotoGan(){
  const panel=document.getElementById("lotoGanPanel"),table=document.getElementById("lotoGanTable"),dateInput=document.getElementById("lotoGanEndDate"),provinceSelect=document.getElementById("lotoGanProvince");if(!panel||panel.hidden||!table||!allDigitData.length)return;
  const region=document.getElementById("region").value,regionName=region==="xsmb"?"Miền Bắc":region==="xsmn"?"Miền Nam":"Miền Trung",dateIndex=colIndex(digitHeaderCache,["date","ngay","ngày"]),provinceIndex=colIndex(digitHeaderCache,["province","tinh","tỉnh"]);
  const provinces=[...new Set(allDigitData.map(r=>provinceIndex>=0?String(r[provinceIndex]||"").trim():"").filter(Boolean))].sort((a,b)=>a.localeCompare(b,"vi")),previous=provinceSelect.value,options=region==="xsmb"?[{value:"",label:"Miền Bắc"}]:[{value:"",label:"Tất cả tỉnh/đài"},...provinces.map(p=>({value:p,label:p}))];
