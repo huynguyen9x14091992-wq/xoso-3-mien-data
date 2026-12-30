@@ -3,6 +3,12 @@ name: Fetch XSMB Historical Data
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/fetch-xsmb-history.yml"
+      - "vietnam-lottery-main/src/fetch.py"
 
 permissions:
   contents: write
