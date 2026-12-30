@@ -295,7 +295,9 @@ def fetch_lottery(region, dates, force=False):
             lottery, dates, force=force
         )
         existing_dates = get_existing_dates(lottery)
-        fetched_count += len(existing_dates - dates_before_archive)
+        # The archive may refresh the most recent existing draw too; force
+        # an output rebuild whenever it covers requested dates.
+        fetched_count += len(archive_covered_dates)
 
     vn_today = datetime.now(
         ZoneInfo("Asia/Ho_Chi_Minh")
