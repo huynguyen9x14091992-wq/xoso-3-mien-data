@@ -3,8 +3,8 @@ name: Update XSMN and XSMT Daily
 on:
   workflow_dispatch:
   schedule:
-    # 21:00 Vietnam time, after the Southern and Central draws.
-    - cron: "0 14 * * *"
+    # 18:30 Vietnam time, with a buffer after the Central draw.
+    - cron: "30 11 * * *"
   push:
     branches:
       - main
@@ -44,10 +44,12 @@ jobs:
       - name: Choose date range
         run: |
           START_DATE=$(TZ=Asia/Ho_Chi_Minh date -d "3 days ago" +%Y-%m-%d)
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+          LOCAL_HOUR=$(TZ=Asia/Ho_Chi_Minh date +%H)
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "$LOCAL_HOUR" -ge 18 ]; then
+            # Scheduled runs and runs after 18:00 VN collect today's published draws.
             END_DATE=$(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)
           else
-            # Push and manual runs avoid today\u2019s not-yet-published results.
+            # Earlier manual or code-triggered runs avoid not-yet-published results.
             END_DATE=$(TZ=Asia/Ho_Chi_Minh date -d "yesterday" +%Y-%m-%d)
           fi
           echo "START_DATE=$START_DATE" >> "$GITHUB_ENV"
