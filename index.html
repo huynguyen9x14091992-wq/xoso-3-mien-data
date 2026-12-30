@@ -32,6 +32,12 @@ main{max-width:1500px;padding:14px;margin:auto}
 .main-nav{display:flex;flex-wrap:wrap;gap:0;background:var(--nav);margin:0 0 16px;border-bottom:4px solid var(--red);position:sticky;top:0;z-index:20;box-shadow:0 2px 7px #0002}
 .main-nav a{color:#fff;text-decoration:none;font-weight:700;font-size:13px;padding:14px 16px;border-right:1px solid #ffffff20}
 .main-nav a:hover,.main-nav a:focus{background:var(--red);color:#fff}
+.data-options{padding:0!important}
+.data-options>summary{list-style:none;cursor:pointer;padding:12px 16px;color:var(--nav);font-weight:700}
+.data-options>summary::-webkit-details-marker{display:none}
+.data-options>summary::after{content:"＋";float:right}
+.data-options[open]>summary::after{content:"−"}
+.data-options-body{padding:0 16px 12px}
 .card{background:#fff;color:var(--ink);border:1px solid #e0e3e8;border-radius:3px;padding:16px;margin:15px 0;box-shadow:0 1px 3px #0000000a}
 .card h2,.card h3{color:#fff;background:var(--red);padding:9px 12px;margin:-16px -16px 16px;font-size:18px;text-align:center}
 .card h4{color:var(--nav);margin:14px 0 8px}
@@ -63,7 +69,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 .hot-cell{background:#ffe4e6!important;color:#9f1239!important}
 </style></head><body>
 <header><h1>LOTTERY ANALYTICS</h1><p>Thống kê xổ số 3 miền</p></header><nav class="main-nav" aria-label="Điều hướng thống kê">
-<a href="#data-panel">CHỌN DỮ LIỆU</a>
+<a href="#data-panel" onclick="document.getElementById('data-panel').open=true">TÙY CHỌN</a>
 <a href="#daily-results">SỔ KẾT QUẢ</a>
 <a href="#annual-special">THỐNG KÊ ĐB NĂM</a>
 <a href="#weekly-monthly-special">THỐNG KÊ ĐB THÁNG / TUẦN</a>
@@ -72,10 +78,13 @@ tr:nth-child(even) td{background:#f5f9fb}
 <a href="#position-panel">VỊ TRÍ LẶP</a>
 <a href="#head-tail-panel">ĐẦU - ĐUÔI</a>
 </nav><main>
-<div class="card" id="data-panel"><h3>Chọn dữ liệu</h3>
-<select id="region"><option value="xsmb">Miền Bắc</option><option value="xsmn">Miền Nam</option><option value="xsmt">Miền Trung</option></select>
+<details class="card data-options" id="data-panel">
+<summary>Tùy chọn dữ liệu</summary>
+<div class="data-options-body">
+<select id="region" aria-label="Chọn miền"><option value="xsmb">Miền Bắc</option><option value="xsmn">Miền Nam</option><option value="xsmt">Miền Trung</option></select>
 <label>Từ ngày</label><input type="date" id="dateFrom"><label>Đến ngày</label><input type="date" id="dateTo">
-<button onclick="loadData()">Tải dữ liệu</button><p id="status">Chưa tải dữ liệu</p></div>
+<button onclick="loadData()">Tải dữ liệu</button><p id="status">Đang tự tải dữ liệu...</p>
+</div></details>
 <div class="card" id="daily-results"><h3>Chi tiết kết quả và vị trí theo ngày</h3><label>Chọn ngày</label><select id="detailDate" onchange="showDetail()"><option value="">Chưa có dữ liệu</option></select>
 <div class="small"><span class="tag">Đỏ: Trùng nguyên số</span><span class="tag">Vàng: Trùng 2 số cuối</span></div><div id="detail"></div><div id="positionInfo"></div></div>
 <div class="card" id="annualSpecialCard">
