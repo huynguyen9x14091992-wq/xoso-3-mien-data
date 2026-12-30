@@ -182,7 +182,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <label>Từ ngày</label><input type="date" id="dateFrom"><label>Đến ngày</label><input type="date" id="dateTo">
 <button onclick="loadData()">Tải dữ liệu</button><p id="status">Đang tự tải dữ liệu...</p>
 </div></details>
-<div class="card" id="daily-results"><h3>Chi tiết kết quả và vị trí theo ngày</h3><div id="detailDateControls"><label>Chọn ngày</label><select id="detailDate" onchange="showDetail()"><option value="">Chưa có dữ liệu</option></select></div><div id="regionalDateTabs" class="regional-date-tabs" hidden></div><div id="regionalDisplayMode" class="regional-display-mode" hidden><label><input type="radio" name="regionalDigits" value="0" checked onclick="setRegionalDigits(0)">Đầy đủ</label><label><input type="radio" name="regionalDigits" value="2" onclick="setRegionalDigits(2)">2 số</label><label><input type="radio" name="regionalDigits" value="3" onclick="setRegionalDigits(3)">3 số</label></div>
+<div class="card" id="daily-results"><h3 id="daily-results-title">Kết Quả Miền Bắc</h3><div id="detailDateControls"><label>Chọn ngày</label><select id="detailDate" onchange="showDetail()"><option value="">Chưa có dữ liệu</option></select></div><div id="regionalDateTabs" class="regional-date-tabs" hidden></div><div id="regionalDisplayMode" class="regional-display-mode" hidden><label><input type="radio" name="regionalDigits" value="0" checked onclick="setRegionalDigits(0)">Đầy đủ</label><label><input type="radio" name="regionalDigits" value="2" onclick="setRegionalDigits(2)">2 số</label><label><input type="radio" name="regionalDigits" value="3" onclick="setRegionalDigits(3)">3 số</label></div>
 <div class="small"><span class="tag">Vàng: Trùng 2 số cuối</span><span class="tag">Xanh lá: Trùng 3 số cuối</span><span class="tag">Đỏ: Trùng 4 số cuối (hoặc trùng nguyên số)</span></div><div id="detail"></div><div id="positionInfo"></div></div>
 <div class="card annual-card" id="annualSpecialCard" data-region-only="xsmb">
 <div class="annual-kicker">KQ XSMB Xổ số Miền Bắc</div>
@@ -339,6 +339,11 @@ function rowDate(row,headers){
  const i=colIndex(headers,["date","ngay","ngày"]);
  return String(row[i>=0?i:0]||"").trim().slice(0,10);
 }
+function updateDailyResultTitle(region){
+ const title=document.getElementById("daily-results-title");
+ if(!title)return;
+ title.textContent=region==="xsmb"?"Kết Quả Miền Bắc":region==="xsmn"?"Kết Quả Miền Nam":"Kết quả Miền Trung";
+}
 function updateRegionSections(){
  const isNorth=document.getElementById("region").value==="xsmb";
  document.querySelectorAll('[data-region-only="xsmb"]').forEach(el=>{el.hidden=!isNorth;});
@@ -353,6 +358,7 @@ async function selectRegion(region){
 async function loadData(){
  const region=document.getElementById("region").value,from=document.getElementById("dateFrom").value,to=document.getElementById("dateTo").value,status=document.getElementById("status");
  updateRegionSections();
+ updateDailyResultTitle(region);
  status.textContent="Đang tải dữ liệu...";
  try{
   const [a,b]=await Promise.all([fetchCSV(region+".csv"),fetchCSV(region+"-2-digits.csv")]);
