@@ -143,7 +143,8 @@ tr:nth-child(even) td{background:#f5f9fb}
 .special-total-sum{font-size:12px;color:#929292}
 .special-total-sum strong{color:#bd252b;font-size:14px}
 @media(max-width:700px){.special-total-date-controls{grid-template-columns:45px 1fr;gap:8px;margin-left:0;margin-right:0}.special-total-table{min-width:650px}}
-</style></head><body>
+
+.regional-date-tabs{display:flex;gap:4px;overflow-x:auto;margin:4px 0 0;background:var(--nav);padding:0 4px;white-space:nowrap}.regional-date-tabs button{margin:0;border:0;border-radius:7px 7px 0 0;background:var(--nav);padding:9px 13px}.regional-date-tabs button.active{background:var(--red)}.regional-date-tabs button:disabled{opacity:.45;cursor:default}.regional-results-title{background:var(--red);color:#fff;text-align:center;font-weight:700;padding:9px;margin-bottom:0}.regional-results-scroll{overflow:auto;border:2px solid #89939a}.regional-results-table{width:100%;min-width:560px;table-layout:fixed}.regional-results-table th,.regional-results-table td{border:1px solid #d5dde3;padding:5px 8px;background:#fff}.regional-results-table th{background:#dceef7}.regional-results-table th:first-child,.regional-results-table td:first-child{width:78px}.regional-results-table .regional-prize{font-size:13px;color:var(--nav);font-weight:600}.regional-results-table .regional-special{color:#f00;font-weight:700}.regional-number{display:block;font-size:clamp(16px,2.2vw,24px);line-height:1.42;font-weight:700;color:#252b35;white-space:nowrap}.regional-special .regional-number{color:#f00}.regional-display-mode{display:flex;justify-content:flex-end;gap:14px;padding:8px;background:#eceeef}.regional-display-mode label{display:inline-flex;align-items:center;gap:3px;cursor:pointer}.regional-display-mode input{accent-color:#e3483a;margin:0}@media(max-width:700px){.regional-results-table{min-width:480px}.regional-date-tabs button{padding:9px 10px;font-size:12px}.regional-display-mode{justify-content:flex-start}}</style></head><body>
 <header id="site-top"><h1>LOTTERY ANALYTICS</h1><p>Thống kê xổ số 3 miền</p></header><nav class="main-nav" aria-label="Điều hướng thống kê">
 <a class="nav-home" href="#site-top">TRANG CHỦ</a>
 <details class="nav-dropdown">
@@ -185,7 +186,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <label>Từ ngày</label><input type="date" id="dateFrom"><label>Đến ngày</label><input type="date" id="dateTo">
 <button onclick="loadData()">Tải dữ liệu</button><p id="status">Đang tự tải dữ liệu...</p>
 </div></details>
-<div class="card" id="daily-results"><h3>Chi tiết kết quả và vị trí theo ngày</h3><label>Chọn ngày</label><select id="detailDate" onchange="showDetail()"><option value="">Chưa có dữ liệu</option></select>
+<div class="card" id="daily-results"><h3>Chi tiết kết quả và vị trí theo ngày</h3><div id="detailDateControls"><label>Chọn ngày</label><select id="detailDate" onchange="showDetail()"><option value="">Chưa có dữ liệu</option></select></div><div id="regionalDateTabs" class="regional-date-tabs" hidden></div><div id="regionalDisplayMode" class="regional-display-mode" hidden><label><input type="radio" name="regionalDigits" value="0" checked onclick="setRegionalDigits(0)">Đầy đủ</label><label><input type="radio" name="regionalDigits" value="2" onclick="setRegionalDigits(2)">2 số</label><label><input type="radio" name="regionalDigits" value="3" onclick="setRegionalDigits(3)">3 số</label></div>
 <div class="small"><span class="tag">Vàng: Trùng 2 số cuối</span><span class="tag">Xanh lá: Trùng 3 số cuối</span><span class="tag">Đỏ: Trùng 4 số cuối (hoặc trùng nguyên số)</span></div><div id="detail"></div><div id="positionInfo"></div></div>
 <div class="card annual-card" id="annualSpecialCard">
 <div class="annual-kicker">KQ XSMB Xổ số Miền Bắc</div>
@@ -350,13 +351,72 @@ function renderDateSelect(){
  const pi=colIndex(fullHeaderCache,["province","tinh","tỉnh"]);
  const opts=fullData.slice().reverse().map(r=>({d:rowDate(r,fullHeaderCache),p:pi>=0?String(r[pi]||"").trim():""}));
  const unique=[...new Map(opts.map(x=>[x.d+"|"+x.p,x])).values()];
- document.getElementById("detailDate").innerHTML=unique.map(x=>`<option value="${x.d}">${x.d}${x.p?" · "+x.p:""}</option>`).join("");
+ document.getElementById("detailDate").innerHTML=unique.map(x=>'<option value="'+x.d+'">'+x.d+(x.p?" · "+x.p:"")+'</option>').join("");
+ if(unique.length)document.getElementById("detailDate").value=unique[0].d;
+}
+let regionalDigits=0;
+function setRegionalDigits(mode){regionalDigits=Number(mode)||0;showDetail();}
+function selectRegionalDate(date){document.getElementById("detailDate").value=date;showDetail();}
+function regionalDateLabel(date){const p=date.split("-");return p.length===3?p[2]+"-"+p[1]+"-"+p[0]:date;}
+function regionalWeekday(date){const day=new Date(date+"T00:00:00Z").getUTCDay();return day===0?"C.N":"Thứ "+(day+1);}
+function regionalLength(header){
+ const h=String(header||"").toLowerCase();
+ if(h==="special")return 6;
+ if(h==="prize1"||h==="prize2"||/^prize[23]_/.test(h))return 5;
+ if(/^prize4_/.test(h))return 5;
+ if(h==="prize5"||/^prize6_/.test(h))return 4;
+ if(h==="prize7")return 3;
+ if(h==="prize8")return 2;
+ return 0;
+}
+function renderRegionalDateTabs(activeDate){
+ const host=document.getElementById("regionalDateTabs");
+ const dates=[...new Set(fullData.map(r=>rowDate(r,fullHeaderCache)).filter(Boolean))].sort().reverse();
+ const weekdays=[{label:"Thứ 2",day:1},{label:"Thứ 3",day:2},{label:"Thứ 4",day:3},{label:"Thứ 5",day:4},{label:"Thứ 6",day:5},{label:"Thứ 7",day:6},{label:"C.N",day:0}];
+ host.innerHTML=weekdays.map(w=>{
+  const date=dates.find(d=>new Date(d+"T00:00:00Z").getUTCDay()===w.day);
+  return '<button type="button" '+(!date?'disabled ':'')+'class="'+(date===activeDate?'active':'')+'" '+(date?'onclick="selectRegionalDate(\''+date+'\')"':'')+' title="'+(date?regionalDateLabel(date):"Chưa có dữ liệu")+'">'+w.label+'</button>';
+ }).join("");
+}
+function showRegionalDetail(date,dayRows){
+ renderRegionalDateTabs(date);
+ const region=document.getElementById("region").value==="xsmn"?"XSMN":"XSMT";
+ const provinces=dayRows.map(row=>({name:String(row[colIndex(fullHeaderCache,["province","tinh","tỉnh"])]||"").trim(),row}));
+ const groups=[["prize8","G8"],["prize7","G7"],["prize6","G6"],["prize5","G5"],["prize4","G4"],["prize3","G3"],["prize2","G2"],["prize1","G1"],["special","ĐB"]];
+ const di=colIndex(fullHeaderCache,["date","ngay","ngày"]),pi=colIndex(fullHeaderCache,["province","tinh","tỉnh"]);
+ let html='<div class="regional-results-title">'+region+' » '+region+' '+regionalWeekday(date)+' ngày '+regionalDateLabel(date)+'</div><div class="regional-results-scroll"><table class="regional-results-table"><thead><tr><th></th>';
+ provinces.forEach(p=>html+='<th>'+p.name+'</th>');
+ html+='</tr></thead><tbody>';
+ groups.forEach(g=>{
+  html+='<tr><td class="'+(g[0]==="special"?'regional-prize regional-special':'regional-prize')+'">'+g[1]+'</td>';
+  provinces.forEach(p=>{
+   const values=[];
+   fullHeaderCache.forEach((h,i)=>{
+    if(i===di||i===pi||prizeGroup(h)!==g[0])return;
+    const raw=String(p.row[i]||"").trim();
+    if(!raw)return;
+    let value=raw.padStart(regionalLength(h),"0");
+    if(regionalDigits)value=value.slice(-regionalDigits);
+    values.push(value);
+   });
+   html+='<td class="'+(g[0]==="special"?'regional-special':'')+'">'+(values.length?values.map(v=>'<span class="regional-number">'+v+'</span>').join(""):'—')+'</td>';
+  });
+  html+='</tr>';
+ });
+ html+='</tbody></table></div>';
+ document.getElementById("detail").innerHTML=html;
+ document.getElementById("positionInfo").innerHTML='<p class="small">Ngày '+date+' | '+dayRows.length+' tỉnh/đài.</p>';
 }
 function showDetail(){
+ const isRegional=document.getElementById("region").value!=="xsmb";
+ document.getElementById("detailDateControls").hidden=isRegional;
+ document.getElementById("regionalDateTabs").hidden=!isRegional;
+ document.getElementById("regionalDisplayMode").hidden=!isRegional;
  const date=document.getElementById("detailDate").value;
  const di=colIndex(fullHeaderCache,["date","ngay","ngày"]),pi=colIndex(fullHeaderCache,["province","tinh","tỉnh"]);
  const dayRows=fullData.filter(r=>rowDate(r,fullHeaderCache)===date);
  if(!dayRows.length){document.getElementById("detail").innerHTML="Không có dữ liệu";document.getElementById("positionInfo").innerHTML="";return;}
+ if(isRegional){showRegionalDetail(date,dayRows);return;}
  const order={special:0,prize1:1,prize2:2,prize3:3,prize4:4,prize5:5,prize6:6,prize7:7,prize8:8};
  let allHtml="",summary=[];
  dayRows.forEach(row=>{
