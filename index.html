@@ -85,6 +85,30 @@ tr:nth-child(even) td{background:#f5f9fb}
 .number-box.repeat-two{background:#fff1c2!important;border-color:#e7ad38!important;color:#854d0e!important}
 .number-box.repeat-three{background:#dcfce7!important;border-color:#4ade80!important;color:#166534!important}
 .number-box.repeat-four{background:#ffe4e6!important;border-color:#e87985!important;color:#9f1239!important}
+
+.annual-card .annual-kicker{color:#bd252b;font-weight:700;margin:0 0 4px}
+.annual-tabs{display:flex;gap:4px;overflow-x:auto;white-space:nowrap;margin:0 0 0;padding:0 0 0}
+.annual-tabs a{display:block;background:#40234f;color:#fff;text-decoration:none;font-weight:700;padding:9px 14px;border-radius:7px 7px 0 0}
+.annual-tabs a:hover,.annual-tabs a:focus{background:#512c60}
+.annual-tabs a.active{background:#bd252b}
+.annual-card h3{margin-top:0!important}
+.annual-year-controls{display:grid;grid-template-columns:minmax(120px,28%) 1fr;align-items:center;gap:12px;margin:14px 2% 0}
+.annual-year-controls label{font-weight:700}
+.annual-year-controls select{width:100%;margin:0}
+.annual-actions{text-align:center;margin:10px 0}
+.annual-actions button{background:#e3483a;border-color:#ce392e;font-size:16px;padding:9px 16px}
+.annual-more{margin:18px 2% 12px;line-height:1.7;color:#555}
+.annual-more a{color:#06c;font-weight:600}
+.annual-year-buttons{text-align:center;margin:8px 0 12px}
+.annual-year-pill{padding:6px 12px;margin:3px;background:#d64a3e;border-color:#c73b31}
+.annual-table-scroll{overflow:auto}
+.annual-card .annual-table{min-width:100%;width:max-content;font-size:13px}
+.annual-card .annual-table th{white-space:nowrap;background:#dceef7;color:#52616e}
+.annual-card .annual-table th.annual-year-heading{background:#ffe39a;color:#512c60;font-size:15px}
+.annual-card .annual-table td{min-width:48px;padding:7px 4px;white-space:nowrap;background:#fff}
+.annual-card .annual-table .annual-year-separator{border-left:2px solid #59616a}
+.annual-last2{color:#bd252b}
+@media(max-width:700px){.annual-year-controls{grid-template-columns:1fr;gap:6px;margin-left:0;margin-right:0}.annual-tabs a{padding:9px 10px}.annual-card .annual-table{font-size:12px}}
 </style></head><body>
 <header id="site-top"><h1>LOTTERY ANALYTICS</h1><p>Thống kê xổ số 3 miền</p></header><nav class="main-nav" aria-label="Điều hướng thống kê">
 <a class="nav-home" href="#site-top">TRANG CHỦ</a>
@@ -126,12 +150,27 @@ tr:nth-child(even) td{background:#f5f9fb}
 </div></details>
 <div class="card" id="daily-results"><h3>Chi tiết kết quả và vị trí theo ngày</h3><label>Chọn ngày</label><select id="detailDate" onchange="showDetail()"><option value="">Chưa có dữ liệu</option></select>
 <div class="small"><span class="tag">Vàng: Trùng 2 số cuối</span><span class="tag">Xanh lá: Trùng 3 số cuối</span><span class="tag">Đỏ: Trùng 4 số cuối (hoặc trùng nguyên số)</span></div><div id="detail"></div><div id="positionInfo"></div></div>
-<div class="card" id="annualSpecialCard">
-<h3>Thống kê giải Đặc Biệt theo năm (Miền Bắc)</h3>
-<p class="small">Bảng lịch giải Đặc Biệt theo ngày trong năm: cột là tháng, hàng là ngày. Có thể xem năm riêng hoặc so sánh hai năm.</p>
-<label>Chọn năm</label><select id="annualYear" onchange="renderAnnualSpecial()"></select>
-<button type="button" onclick="toggleAnnualCompare()">So sánh 2 năm</button>
-<div id="annualYearButtons" class="small"></div>
+<div class="card annual-card" id="annualSpecialCard">
+<div class="annual-kicker">KQ XSMB Xổ số Miền Bắc</div>
+<nav class="annual-tabs" aria-label="Thống kê giải Đặc Biệt">
+<a href="#weekly-monthly-special">TK GĐB</a>
+<a href="#weekly-monthly-special" onclick="openSpecialPeriod('week')">TK tuần</a>
+<a href="#special-month-grid">TK tháng</a>
+<a class="active" href="#annualSpecialCard" aria-current="page">TK năm</a>
+<a href="#frequency-panel">TK tổng</a>
+<a href="#head-tail-panel">TK đầu đuôi</a>
+</nav>
+<h3>Bảng đặc biệt miền Bắc theo năm</h3>
+<div class="annual-year-controls">
+<label for="annualYearRange">Chọn năm</label>
+<select id="annualYearRange"></select>
+</div>
+<div class="annual-actions"><button type="button" onclick="renderAnnualSpecial()">Xem kết quả</button></div>
+<div class="annual-more">
+<span>Xem thêm thống kê: </span><span id="annualYearLinks"></span><br>
+<span>Hoặc xem </span><a href="#weekly-monthly-special" onclick="openSpecialPeriod('week')">bảng đặc biệt tuần</a>
+</div>
+<div class="annual-year-buttons" id="annualYearButtons"></div>
 <div id="annualSpecialTable"></div>
 </div>
 <div class="card" id="special-month-grid"><h3>Bảng đặc biệt miền Bắc theo tháng</h3>
@@ -255,24 +294,66 @@ function renderDailyRepeats(){let all={};digitData.forEach(r=>r.slice(1).forEach
 function weekKey(date){let d=new Date(date+"T00:00:00"),day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
 function renderSpecialStats(){let period=document.getElementById("specialPeriod").value,sel=document.getElementById("specialPeriodSelect"),out=document.getElementById("specialStats");if(!fullData.length)return;let di=colIndex(fullHeaderCache,["date","ngay","ngày"]),si=colIndex(fullHeaderCache,["special","db","dacbiet","đặc biệt"]),pi=colIndex(fullHeaderCache,["province","tinh","tỉnh"]);if(di<0||si<0){out.innerHTML="CSV cần cột date và special.";return;}let rec=fullData.map(r=>{let date=String(r[di]||"").trim().slice(0,10),sp=String(r[si]||"").trim(),prov=pi>=0?String(r[pi]||"").trim():"Miền Bắc";return{date,sp,prov,last:sp.slice(-2),key:period==="month"?date.slice(0,7):weekKey(date)};}).filter(x=>x.date&&x.sp);let periods=[...new Set(rec.map(x=>x.key))].sort().reverse(),old=sel.value;sel.innerHTML='<option value="">Tất cả kỳ</option>'+periods.map(p=>`<option value="${p}">${period==="month"?p:"Tuần "+p+" đến Chủ Nhật"}</option>`).join("");if(periods.includes(old))sel.value=old;let chosen=sel.value,rows=rec.filter(x=>!chosen||x.key===chosen);if(!rows.length){out.innerHTML="Không có dữ liệu.";return;}let counts={};rows.forEach(x=>counts[x.last]=(counts[x.last]||0)+1);let max=Math.max(...Object.values(counts)),top=Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));let h=`<p class="small">Số bản ghi Đặc Biệt: ${rows.length}. Lưu ý miền Nam/Trung mỗi tỉnh là một bản ghi/ngày.</p><h4>Tần suất 2 số cuối 00–99</h4><div class="stat-grid">`;for(let i=0;i<100;i++){let n=pad2(i),c=counts[n]||0;h+=`<div class="stat-cell ${c===max&&c>0?"hot-cell":""}"><strong>${n}</strong>${c}</div>`;}h+='</div><h4>Top 10 hai số cuối</h4>'+top.slice(0,10).map(x=>`<span class="tag hot">${x[0]} (${x[1]} lần)</span>`).join("");out.innerHTML=h;}
  
-function toggleAnnualCompare(){annualCompare=!annualCompare;renderAnnualSpecial();}
+function setAnnualRange(value){
+ const select=document.getElementById("annualYearRange");
+ if(select)select.value=value;
+ renderAnnualSpecial();
+}
+function openSpecialPeriod(period){
+ const select=document.getElementById("specialPeriod");
+ if(select){select.value=period;renderSpecialStats();}
+}
 function renderAnnualSpecial(){
- const box=document.getElementById("annualSpecialTable"),yearSel=document.getElementById("annualYear"),btns=document.getElementById("annualYearButtons");
- if(!box||!fullData.length)return;
- const di=colIndex(fullHeaderCache,["date","ngay","ngày"]),si=colIndex(fullHeaderCache,["special","db","dacbiet","đặc biệt"]),pi=colIndex(fullHeaderCache,["province","tinh","tỉnh"]);
+ const box=document.getElementById("annualSpecialTable");
+ const yearSel=document.getElementById("annualYearRange");
+ const btns=document.getElementById("annualYearButtons");
+ const links=document.getElementById("annualYearLinks");
+ if(!box||!yearSel||!fullData.length)return;
+ const di=colIndex(fullHeaderCache,["date","ngay","ngày"]);
+ const si=colIndex(fullHeaderCache,["special","db","dacbiet","đặc biệt"]);
+ const pi=colIndex(fullHeaderCache,["province","tinh","tỉnh"]);
  if(di<0||si<0){box.innerHTML="CSV cần có cột date và special.";return;}
- let data=fullData.map(r=>({date:String(r[di]||"").trim().slice(0,10),sp:String(r[si]||"").trim(),province:pi>=0?String(r[pi]||"").trim():""})).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x.date)&&x.sp);
- let years=[...new Set(data.map(x=>x.date.slice(0,4)))].sort();
+ const data=fullData.map(r=>({
+  date:String(r[di]||"").trim().slice(0,10),
+  sp:String(r[si]||"").trim().padStart(5,"0"),
+  province:pi>=0?String(r[pi]||"").trim():""
+ })).filter(x=>/^\\d{4}-\\d{2}-\\d{2}$/.test(x.date)&&x.sp);
+ const years=[...new Set(data.map(x=>x.date.slice(0,4)))].sort();
  if(!years.length){box.innerHTML="Chưa có dữ liệu năm.";return;}
- let old=yearSel.value;yearSel.innerHTML=years.map(y=>`<option value="${y}">${y}</option>`).join("");yearSel.value=years.includes(old)?old:years[years.length-1];
- let y1=yearSel.value,y2=years[years.indexOf(y1)-1]||years[0];
- btns.innerHTML=years.map(y=>`<button type="button" style="padding:5px 10px" onclick="document.getElementById('annualYear').value='${y}';renderAnnualSpecial()">${y}</button>`).join("")+(annualCompare?`<span class="tag">So sánh ${y2} và ${y1}</span>`:`<span class="tag">Đang xem ${y1}</span>`);
- const yearsToShow=annualCompare?[y2,y1]:[y1];
- let html='<div style="overflow:auto"><table class="annual-table"><thead><tr><th>Ngày</th>';
- yearsToShow.forEach(y=>{for(let m=1;m<=12;m++)html+=`<th>${m}/${y}</th>`;});
+
+ const options=[];
+ for(let i=years.length-1;i>0;i--){
+  options.push({value:years[i-1]+"-"+years[i],label:years[i-1]+" - "+years[i]});
+ }
+ years.slice().reverse().forEach(y=>options.push({value:"single:"+y,label:"Năm "+y}));
+ const old=yearSel.value;
+ yearSel.innerHTML=options.map(o=>`<option value="${o.value}">${o.label}</option>`).join("");
+ yearSel.value=options.some(o=>o.value===old)?old:(options[0]?.value||"single:"+years[years.length-1]);
+
+ const selected=yearSel.value;
+ const yearsToShow=selected.startsWith("single:")
+  ? [selected.slice(7)]
+  : selected.split("-");
+ const currentYears=yearsToShow.filter(y=>years.includes(y));
+ const quickYears=years.slice().reverse().slice(0,6);
+ links.innerHTML=quickYears.map(y=>`<a href="#annualSpecialCard" onclick="setAnnualRange('single:${y}');return false">Năm ${y}</a>`).join(", ");
+ btns.innerHTML=currentYears.map(y=>`<button type="button" class="annual-year-pill" aria-pressed="true" onclick="setAnnualRange('single:${y}')">${y}</button>`).join("");
+ const byDate=new Map(data.map(x=>[x.date,x]));
+
+ let html='<div class="annual-table-scroll"><table class="annual-table"><thead><tr><th rowspan="2">Ngày</th>';
+ currentYears.forEach(y=>html+=`<th class="annual-year-heading" colspan="12">${y}</th>`);
+ html+='</tr><tr>';
+ currentYears.forEach((y,yi)=>{for(let m=1;m<=12;m++)html+=`<th class="${yi>0&&m===1?'annual-year-separator':''}">${m}/${y}</th>`;});
  html+='</tr></thead><tbody>';
- for(let d=1;d<=31;d++){html+=`<tr><th>${d}</th>`;yearsToShow.forEach(y=>{for(let m=1;m<=12;m++){let dt=`${y}-${pad2(m)}-${pad2(d)}`,entry=data.find(x=>x.date===dt);html+=`<td class="${entry?'annual-value':''}" title="${dt}">${entry?entry.sp:'—'}</td>`;}});html+='</tr>';}
- html+='</tbody></table></div><p class="small">— = ngày chưa có kết quả hoặc ngày không tồn tại trong tháng. Dữ liệu lấy từ CSV hiện đang tải.</p>';
+ for(let d=1;d<=31;d++){
+  html+=`<tr><th>${d}</th>`;
+  currentYears.forEach((y,yi)=>{for(let m=1;m<=12;m++){
+   const date=y+"-"+pad2(m)+"-"+pad2(d),entry=byDate.get(date),sp=entry?entry.sp:"";
+   html+=`<td class="${yi>0&&m===1?'annual-year-separator':''}" title="${date}">${sp?`<span>${sp.slice(0,3)}</span><strong class="annual-last2">${sp.slice(-2)}</strong>`:""}</td>`;
+  }});
+  html+='</tr>';
+ }
+ html+='</tbody></table></div><p class="small">Bảng hiển thị giải Đặc Biệt theo từng ngày; hai năm gần nhất được chọn mặc định.</p>';
  box.innerHTML=html;
 }
 
