@@ -787,8 +787,8 @@ function renderAnnualSpecial(){
 // Tự tải dữ liệu khi mở trang và tự làm mới định kỳ khi trang đang mở.
 window.addEventListener("DOMContentLoaded",()=>{
   document.querySelectorAll(".main-nav>.nav-dropdown").forEach(menu=>{
-   menu.addEventListener("mouseenter",()=>{menu.open=true;});
-   menu.addEventListener("mouseleave",()=>{menu.open=false;});
+   menu.addEventListener("mouseenter",()=>{if(window.matchMedia("(hover: hover) and (pointer: fine)").matches)menu.open=true;});
+   menu.addEventListener("mouseleave",()=>{if(window.matchMedia("(hover: hover) and (pointer: fine)").matches)menu.open=false;});
    const summary=menu.querySelector(":scope > summary");
    summary.addEventListener("click",event=>{
     if(event.detail>0&&window.matchMedia("(hover: hover) and (pointer: fine)").matches){event.preventDefault();menu.open=true;}
