@@ -278,9 +278,9 @@ tr:nth-child(even) td{background:#f5f9fb}
 function prizeGroup(header){
  const h=String(header||"").trim().toLowerCase().replace(/[\\s-]+/g,"_");
  if(["special","db","dacbiet","đặc_biệt","gdb"].includes(h)||h.includes("special"))return "special";
- let m=h.match(/^(?:prize|g|giải_?)([1-7])(?:_|$)/);
+ let m=h.match(/^(?:prize|g|giải_?)([1-8])(?:_|$)/);
  if(m)return "prize"+m[1];
- m=h.match(/^prize_?([1-7])/);
+ m=h.match(/^prize_?([1-8])/);
  if(m)return "prize"+m[1];
  return "other";
 }
@@ -357,11 +357,26 @@ function showDetail(){
  const di=colIndex(fullHeaderCache,["date","ngay","ngày"]),pi=colIndex(fullHeaderCache,["province","tinh","tỉnh"]);
  const dayRows=fullData.filter(r=>rowDate(r,fullHeaderCache)===date);
  if(!dayRows.length){document.getElementById("detail").innerHTML="Không có dữ liệu";document.getElementById("positionInfo").innerHTML="";return;}
- const order={special:0,prize1:1,prize2:2,prize3:3,prize4:4,prize5:5,prize6:6,prize7:7};
+ const order={special:0,prize1:1,prize2:2,prize3:3,prize4:4,prize5:5,prize6:6,prize7:7,prize8:8};
  let allHtml="",summary=[];
  dayRows.forEach(row=>{
   let province=pi>=0?String(row[pi]||"").trim():"Miền Bắc",results=[],suffix2={},suffix3={},suffix4={};
-  function len(h){if(h==="special"||h==="prize1"||/^prize2_|^prize3_/.test(h))return 5;if(/^prize4_|^prize5_/.test(h))return 4;if(/^prize6_/.test(h))return 3;if(/^prize7_/.test(h))return 2;return 0;}
+  function len(h){
+   const isNorth=document.getElementById("region").value==="xsmb";
+   if(h==="special")return isNorth?5:6;
+   if(h==="prize1"||h==="prize2"||/^prize2_|^prize3_/.test(h))return 5;
+   if(isNorth){
+    if(/^prize[45]_/.test(h))return 4;
+    if(/^prize6_/.test(h))return 3;
+    if(h==="prize7"||/^prize7_/.test(h))return 2;
+   }else{
+    if(/^prize4_/.test(h))return 5;
+    if(h==="prize5"||/^prize6_/.test(h))return 4;
+    if(h==="prize7")return 3;
+    if(h==="prize8")return 2;
+   }
+   return 0;
+  }
   fullHeaderCache.forEach((h,i)=>{if(i===di||i===pi)return;let raw=row[i];if(raw==null||String(raw).trim()==="")return;let value=String(raw).trim().padStart(len(h),"0"),group=prizeGroup(h),l2=value.slice(-2),l3=value.length>=3?value.slice(-3):"",l4=value.length>=4?value.slice(-4):"";results.push({h,group,prize:prizeName(h),value,l2,l3,l4,i});suffix2[l2]=(suffix2[l2]||0)+1;if(l3)suffix3[l3]=(suffix3[l3]||0)+1;if(l4)suffix4[l4]=(suffix4[l4]||0)+1;});
   results.sort((a,b)=>(order[a.group]??99)-(order[b.group]??99)||a.i-b.i);
   let groups=[];results.forEach(x=>{let g=groups.find(g=>g.key===x.group);if(!g){g={key:x.group,name:x.prize,items:[]};groups.push(g);}g.items.push(x);});
