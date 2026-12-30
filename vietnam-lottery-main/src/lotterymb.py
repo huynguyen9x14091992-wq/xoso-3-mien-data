@@ -185,7 +185,10 @@ class LotteryMB(LotteryBase):
             logger.info("No data to generate dataframes")
             return
 
-        records = [d.model_dump() for d in self._data.values()]
+        records = [
+            d.model_dump()
+            for d in sorted(self._data.values(), key=lambda item: item.date)
+        ]
 
         self._raw_data = pd.DataFrame(records)
         self._raw_data["date"] = pd.to_datetime(
