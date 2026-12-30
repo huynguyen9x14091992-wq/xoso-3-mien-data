@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: "35 11 * * *"
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/update-xsmb-daily.yml"
 
 permissions:
   contents: write
@@ -35,8 +40,14 @@ jobs:
       - name: Fetch recent XSMB data
         run: |
           cd vietnam-lottery-main
-          END_DATE=$(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)
+          LOCAL_HHMM=$(TZ=Asia/Ho_Chi_Minh date +%H%M)
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "$LOCAL_HHMM" -ge 1835 ]; then
+            END_DATE=$(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)
+          else
+            END_DATE=$(TZ=Asia/Ho_Chi_Minh date -d "yesterday" +%Y-%m-%d)
+          fi
           START_DATE=$(TZ=Asia/Ho_Chi_Minh date -d "3 days ago" +%Y-%m-%d)
+          echo "Fetching XSMB from $START_DATE through $END_DATE"
           python -m src.fetch --region MB --start "$START_DATE" --end "$END_DATE"
 
       - name: Commit updated data
