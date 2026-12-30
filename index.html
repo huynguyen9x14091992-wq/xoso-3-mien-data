@@ -250,7 +250,15 @@ tr:nth-child(even) td{background:#f5f9fb}
 <p class="special-total-range" id="specialTotalRange">Đang tải dữ liệu XSMB...</p>
 <div class="special-total-table-scroll" id="specialTotalTable"></div>
 </div>
-<div class="card" id="special-month-grid" data-region-only="xsmb"><h3>Bảng đặc biệt miền Bắc theo tháng</h3>
+<div class="card annual-card" id="special-month-grid" data-region-only="xsmb">
+<div class="annual-kicker">KQ XSMB Xổ số Miền Bắc</div>
+<nav class="annual-tabs" aria-label="Thống kê giải Đặc Biệt">
+<a href="#weeklySpecialCard">TK tuần</a>
+<a class="active" href="#special-month-grid" aria-current="page">TK tháng</a>
+<a href="#annualSpecialCard">TK năm</a>
+<a href="#specialTotalCard">TK tổng</a>
+</nav>
+<h3>Bảng đặc biệt miền Bắc theo tháng</h3>
 <label>Chọn tháng</label><select id="specialMonth">
 <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12" selected>12</option></select>
 <button type="button" onclick="renderMonthSpecialTable()">Xem kết quả</button>
