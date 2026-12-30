@@ -168,7 +168,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <details class="nav-dropdown position-stats-nav">
 <summary>THỐNG KÊ VỊ TRÍ LÔ TÔ</summary>
 <div class="nav-submenu">
-<a href="#position-stats" onclick="selectPositionStat('unique-mb')">Thống kê duy nhất (MB)</a>
+
 <a href="#position-stats" onclick="selectPositionStat('position-mt')">Loto MT</a>
 <a href="#position-stats" onclick="selectPositionStat('position-mn')">Loto MN</a>
 <a href="#position-stats" onclick="selectPositionStat('position-mb')">Loto MB</a>
@@ -336,7 +336,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <section class="card position-stats-card" id="position-stats">
 <h3>Thống kê vị trí lô tô</h3>
 <nav class="position-region-tabs" aria-label="Nhóm thống kê vị trí">
-<a href="#position-stats" data-position-stat="unique-mb" class="active" onclick="selectPositionStat('unique-mb')">Thống kê duy nhất (MB)</a>
+<a href="#position-stats" data-position-stat="position-mb" class="active" onclick="selectPositionStat('position-mb')">Loto MB</a>
 <a href="#position-stats" data-position-stat="position-mt" onclick="selectPositionStat('position-mt')">Loto MT</a>
 <a href="#position-stats" data-position-stat="position-mn" onclick="selectPositionStat('position-mn')">Loto MN</a>
 </nav>
@@ -346,7 +346,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <a href="#position-stats" data-position-stat="continuous-mb" onclick="selectPositionStat('continuous-mb')"><span class="hot">HOT</span> Thống kê vị trí lật liên tục (MB)</a>
 <a href="#position-stats" data-position-stat="loto-gan-mb" onclick="selectPositionStat('loto-gan-mb')">Lô Gan</a>
 </nav>
-<div class="position-stat-content"><h4 id="positionStatTitle">Thống kê duy nhất (MB)</h4>
+<div class="position-stat-content"><h4 id="positionStatTitle">Loto MB</h4>
 <p id="positionStatStatus" class="small">Danh mục đã được tạo. Phần tính toán thống kê sẽ được bổ sung sau.</p>
 <div id="lotoGanPanel" hidden>
 <nav class="loto-gan-tabs" aria-label="Chọn miền thống kê lô gan">
@@ -415,7 +415,7 @@ function updateRegionSections(){
  const isNorth=document.getElementById("region").value==="xsmb";
  document.querySelectorAll('[data-region-only="xsmb"]').forEach(el=>{el.hidden=!isNorth;});
 }
-const positionStatNames={"unique-mb":"Thống kê duy nhất (MB)","position-mt":"Loto MT","position-mn":"Loto MN","position-mb":"Loto MB","multiple-mb":"Thống kê vị trí về nhiều lần (MB)","continuous-mb":"Thống kê vị trí lật liên tục (MB)","loto-gan-mb":"Lô Gan"};
+const positionStatNames={"position-mt":"Loto MT","position-mn":"Loto MN","position-mb":"Loto MB","multiple-mb":"Thống kê vị trí về nhiều lần (MB)","continuous-mb":"Thống kê vị trí lật liên tục (MB)","loto-gan-mb":"Lô Gan"};
 function selectPositionStat(key){
  const title=document.getElementById("positionStatTitle"),status=document.getElementById("positionStatStatus"),panel=document.getElementById("lotoGanPanel");
  if(!positionStatNames[key]||!title||!status)return;
