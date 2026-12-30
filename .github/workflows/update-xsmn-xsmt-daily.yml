@@ -1,0 +1,104 @@
+name: Update XSMN and XSMT Daily
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 21:00 Vietnam time, after the Southern and Central draws.
+    - cron: "0 14 * * *"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/update-xsmn-xsmt-daily.yml"
+      - "vietnam-lottery-main/src/fetch.py"
+      - "vietnam-lottery-main/src/lottery_base.py"
+      - "vietnam-lottery-main/src/lotterymn.py"
+      - "vietnam-lottery-main/src/lotterymt.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xsmb-data-update
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r vietnam-lottery-main/requirements.txt
+
+      - name: Choose date range
+        run: |
+          START_DATE=$(TZ=Asia/Ho_Chi_Minh date -d "3 days ago" +%Y-%m-%d)
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            END_DATE=$(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)
+          else
+            # Push and manual runs avoid today\u2019s not-yet-published results.
+            END_DATE=$(TZ=Asia/Ho_Chi_Minh date -d "yesterday" +%Y-%m-%d)
+          fi
+          echo "START_DATE=$START_DATE" >> "$GITHUB_ENV"
+          echo "END_DATE=$END_DATE" >> "$GITHUB_ENV"
+          echo "Fetching XSMN/XSMT from $START_DATE through $END_DATE"
+
+      - name: Fetch XSMN
+        id: xsmn
+        continue-on-error: true
+        run: |
+          cd vietnam-lottery-main
+          python -m src.fetch --region MN --start "$START_DATE" --end "$END_DATE"
+
+      - name: Fetch XSMT
+        id: xsmt
+        continue-on-error: true
+        run: |
+          cd vietnam-lottery-main
+          python -m src.fetch --region MT --start "$START_DATE" --end "$END_DATE"
+
+      - name: Commit updated data
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add vietnam-lottery-main/data
+
+          if git diff --cached --quiet; then
+            echo "No XSMN/XSMT data changes to commit"
+            exit 0
+          fi
+
+          git commit -m "Update XSMN and XSMT daily data"
+
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if git rebase origin/main && git push origin HEAD:main; then
+              echo "XSMN/XSMT data pushed successfully"
+              exit 0
+            fi
+            git rebase --abort || true
+            sleep 5
+          done
+
+          echo "Push failed after 3 attempts"
+          exit 1
+
+      - name: Report fetch failures
+        if: always()
+        run: |
+          if [ "${{ steps.xsmn.outcome }}" != "success" ] || [ "${{ steps.xsmt.outcome }}" != "success" ]; then
+            echo "At least one of XSMN/XSMT failed. Any successful region data was still committed."
+            exit 1
+          fi
