@@ -109,6 +109,23 @@ tr:nth-child(even) td{background:#f5f9fb}
 .annual-card .annual-table .annual-year-separator{border-left:2px solid #59616a}
 .annual-last2{color:#bd252b}
 @media(max-width:700px){.annual-year-controls{grid-template-columns:1fr;gap:6px;margin-left:0;margin-right:0}.annual-tabs a{padding:9px 10px}.annual-card .annual-table{font-size:12px}}
+
+.weekly-special-card{position:relative}
+.weekly-scroll-link{display:block;text-align:right;color:#bd252b;margin:10px 2% 4px}
+.weekly-table-scroll{overflow:auto}
+.weekly-special-table{width:max-content;min-width:100%;table-layout:fixed}
+.weekly-special-table th{width:80px;min-width:80px;padding:8px 4px;background:#dceef7;color:#52616e}
+.weekly-special-table td{width:80px;min-width:80px;height:43px;padding:4px 2px;background:#fff;line-height:1.15}
+.weekly-special-table td.weekly-weekend{background:#e4f2dc}
+.weekly-special-table td.weekly-empty{background:#fff}
+.weekly-special-table .weekly-year-separator{border-left:2px solid #59616a}
+.weekly-value{font-size:14px;color:#252b35;white-space:nowrap}
+.weekly-value strong{color:#bd252b}
+.weekly-special-table small{display:block;color:#929292;font-size:11px;margin-top:2px}
+.weekly-modes{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin:12px 0 0}
+.weekly-modes label{display:inline-flex;align-items:center;gap:3px;color:#555;font-size:13px;cursor:pointer}
+.weekly-modes input{accent-color:#e3483a;margin:0 2px}
+@media(max-width:700px){.weekly-special-table th,.weekly-special-table td{width:68px;min-width:68px}.weekly-modes{justify-content:flex-start}}
 </style></head><body>
 <header id="site-top"><h1>LOTTERY ANALYTICS</h1><p>Thống kê xổ số 3 miền</p></header><nav class="main-nav" aria-label="Điều hướng thống kê">
 <a class="nav-home" href="#site-top">TRANG CHỦ</a>
@@ -124,7 +141,8 @@ tr:nth-child(even) td{background:#f5f9fb}
 <div class="nav-submenu">
 <a href="#annualSpecialCard">Giải Đặc Biệt theo năm</a>
 <a href="#special-month-grid">Bảng Đặc Biệt theo tháng</a>
-<a href="#weekly-monthly-special">Giải Đặc Biệt theo tuần / tháng</a>
+<a href="#weeklySpecialCard">Giải Đặc Biệt theo tuần</a>
+<a href="#weekly-monthly-special">Tần suất Đặc Biệt theo tuần / tháng</a>
 <a href="#frequency-panel">Tần suất lô tô</a>
 </div>
 </details>
@@ -154,7 +172,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <div class="annual-kicker">KQ XSMB Xổ số Miền Bắc</div>
 <nav class="annual-tabs" aria-label="Thống kê giải Đặc Biệt">
 <a href="#weekly-monthly-special">TK GĐB</a>
-<a href="#weekly-monthly-special" onclick="openSpecialPeriod('week')">TK tuần</a>
+<a href="#weeklySpecialCard">TK tuần</a>
 <a href="#special-month-grid">TK tháng</a>
 <a class="active" href="#annualSpecialCard" aria-current="page">TK năm</a>
 <a href="#frequency-panel">TK tổng</a>
@@ -172,6 +190,34 @@ tr:nth-child(even) td{background:#f5f9fb}
 </div>
 <div class="annual-year-buttons" id="annualYearButtons"></div>
 <div id="annualSpecialTable"></div>
+</div>
+<div class="card annual-card weekly-special-card" id="weeklySpecialCard">
+<div class="annual-kicker">KQ XSMB Xổ số Miền Bắc</div>
+<nav class="annual-tabs" aria-label="Thống kê giải Đặc Biệt">
+<a href="#weekly-monthly-special">TK GĐB</a>
+<a class="active" href="#weeklySpecialCard" aria-current="page">TK tuần</a>
+<a href="#special-month-grid">TK tháng</a>
+<a href="#annualSpecialCard">TK năm</a>
+<a href="#frequency-panel">TK tổng</a>
+<a href="#head-tail-panel">TK đầu đuôi</a>
+</nav>
+<h3 id="weeklySpecialTitle">Bảng đặc biệt miền Bắc theo tuần</h3>
+<div class="annual-year-controls">
+<label for="weeklyYearRange">Chọn năm</label>
+<select id="weeklyYearRange"></select>
+</div>
+<div class="annual-actions"><button type="button" onclick="renderWeeklySpecial()">Xem kết quả</button></div>
+<a class="weekly-scroll-link" href="#weeklySpecialTable">Cuộn xuống ⌄</a>
+<div class="annual-year-buttons" id="weeklyYearButtons"></div>
+<div class="weekly-table-scroll" id="weeklySpecialTable"></div>
+<div class="weekly-modes" role="radiogroup" aria-label="Kiểu hiển thị giải Đặc Biệt">
+<label><input type="radio" name="weeklyMode" value="date" checked onchange="renderWeeklySpecial()"> Ngày</label>
+<label><input type="radio" name="weeklyMode" value="even-odd" onchange="renderWeeklySpecial()"> Chẵn/Lẻ</label>
+<label><input type="radio" name="weeklyMode" value="head" onchange="renderWeeklySpecial()"> Đầu</label>
+<label><input type="radio" name="weeklyMode" value="tail" onchange="renderWeeklySpecial()"> Đuôi</label>
+<label><input type="radio" name="weeklyMode" value="loto" onchange="renderWeeklySpecial()"> Lô tô</label>
+<label><input type="radio" name="weeklyMode" value="sum" onchange="renderWeeklySpecial()"> Tổng</label>
+</div>
 </div>
 <div class="card" id="special-month-grid"><h3>Bảng đặc biệt miền Bắc theo tháng</h3>
 <label>Chọn tháng</label><select id="specialMonth">
@@ -256,7 +302,7 @@ async function loadData(){
   fullData=fr.slice(1).filter(r=>{const d=rowDate(r,fullHeaderCache);return d&&(!from||d>=from)&&(!to||d<=to);});
   digitData=dr.slice(1).filter(r=>{const d=rowDate(r,digitHeaderCache);return d&&(!from||d>=from)&&(!to||d<=to);});
   if(!fullData.length)throw Error("Không có dữ liệu trong khoảng ngày chọn. CSV có "+(fi<0?"không nhận diện được cột ngày":"cột ngày")+".");
-  renderDateSelect();renderFrequency();renderTop10();renderPositionStats();renderHeadTail();renderDailyRepeats();renderSpecialStats();renderAnnualSpecial();renderMonthSpecialTable();showDetail();
+  renderDateSelect();renderFrequency();renderTop10();renderPositionStats();renderHeadTail();renderDailyRepeats();renderSpecialStats();renderAnnualSpecial();renderWeeklySpecial();renderMonthSpecialTable();showDetail();
   status.textContent="Tải thành công "+fullData.length+" bản ghi. "+(region==="xsmb"?"Miền Bắc thống kê theo ngày.":"Miền Nam/Trung thống kê theo tỉnh và ngày.");
  }catch(e){status.textContent="Lỗi tải dữ liệu: "+e.message;console.error("Lottery data loading error:",e);}
 }
@@ -366,6 +412,98 @@ window.addEventListener("DOMContentLoaded",()=>{
 
 let monthSpecialAllData=null;
 
+function setWeeklyRange(value){
+ const select=document.getElementById("weeklyYearRange");
+ if(select)select.value=value;
+ renderWeeklySpecial();
+}
+function weeklyDateLabel(date){
+ return date.slice(8,10)+"-"+date.slice(5,7);
+}
+function renderWeeklySpecial(){
+ const box=document.getElementById("weeklySpecialTable");
+ const yearSel=document.getElementById("weeklyYearRange");
+ const btns=document.getElementById("weeklyYearButtons");
+ const title=document.getElementById("weeklySpecialTitle");
+ if(!box||!yearSel||!fullData.length)return;
+ const di=colIndex(fullHeaderCache,["date","ngay","ngày"]);
+ const si=colIndex(fullHeaderCache,["special","db","dacbiet","đặc biệt"]);
+ if(di<0||si<0){box.innerHTML="CSV cần có cột date và special.";return;}
+ const data=fullData.map(r=>({
+  date:String(r[di]||"").trim().slice(0,10),
+  sp:String(r[si]||"").trim().padStart(5,"0")
+ })).filter(x=>x.date.length===10&&x.sp);
+ const years=[...new Set(data.map(x=>x.date.slice(0,4)))].sort();
+ if(!years.length){box.innerHTML="Chưa có dữ liệu năm.";return;}
+
+ const options=[];
+ for(let i=years.length-1;i>0;i--){
+  options.push({value:years[i-1]+"-"+years[i],label:years[i-1]+" - "+years[i]});
+ }
+ years.slice().reverse().forEach(y=>options.push({value:"single:"+y,label:"Năm "+y}));
+ const old=yearSel.value;
+ yearSel.innerHTML=options.map(o=>`<option value="${o.value}">${o.label}</option>`).join("");
+ yearSel.value=options.some(o=>o.value===old)?old:(options[0]?.value||"single:"+years[years.length-1]);
+ const selected=yearSel.value;
+ const yearsToShow=(selected.startsWith("single:")?[selected.slice(7)]:selected.split("-")).filter(y=>years.includes(y));
+ const byDate=new Map(data.map(x=>[x.date,x]));
+ const mode=document.querySelector('input[name="weeklyMode"]:checked')?.value||"date";
+
+ function calendarWeeks(year){
+  const first=new Date(Number(year),0,1,12);
+  const last=new Date(Number(year),11,31,12);
+  const monday=new Date(first);
+  monday.setDate(first.getDate()-((first.getDay()+6)%7));
+  const weeks=[];
+  for(let start=new Date(monday);start<=last;start.setDate(start.getDate()+7)){
+   const cells=[];
+   for(let col=0;col<7;col++){
+    const day=new Date(start);
+    day.setDate(start.getDate()+col);
+    if(day.getFullYear()!==Number(year)){cells.push(null);continue;}
+    const date=year+"-"+pad2(day.getMonth()+1)+"-"+pad2(day.getDate());
+    cells.push({date,entry:byDate.get(date)||null,weekend:col>=5});
+   }
+   weeks.push(cells);
+  }
+  return weeks;
+ }
+ const weeksByYear=yearsToShow.map(calendarWeeks);
+ const dateRange=yearsToShow.map(y=>{
+  const dates=data.filter(x=>x.date.startsWith(y)).map(x=>x.date).sort();
+  return dates.length?"từ "+weeklyDateLabel(dates[0])+" đến "+weeklyDateLabel(dates[dates.length-1])+" năm "+y:"năm "+y;
+ });
+ if(title)title.textContent="Bảng đặc biệt miền Bắc theo tuần "+dateRange.join(" và ");
+ btns.innerHTML=yearsToShow.map(y=>`<button type="button" class="annual-year-pill" aria-pressed="true" onclick="setWeeklyRange('single:${y}')">${y}</button>`).join("");
+
+ const weekdays=["T.2","T.3","T.4","T.5","T.6","T.7","C.N"];
+ const rowCount=Math.max(...weeksByYear.map(weeks=>weeks.length));
+ let html='<table class="weekly-special-table"><thead><tr>';
+ yearsToShow.forEach(y=>weekdays.forEach((day,i)=>html+=`<th class="${i===0&&yearsToShow.indexOf(y)>0?'weekly-year-separator':''}">${day}</th>`));
+ html+='</tr></thead><tbody>';
+ for(let row=0;row<rowCount;row++){
+  html+='<tr>';
+  yearsToShow.forEach((y,yi)=>{
+   const week=weeksByYear[yi][row]||Array(7).fill(null);
+   week.forEach((cell,col)=>{
+    const separator=col===0&&yi>0?" weekly-year-separator":"";
+    if(!cell||!cell.entry){html+=`<td class="weekly-empty${separator}"></td>`;return;}
+    const sp=cell.entry.sp;
+    let value=sp,detail=weeklyDateLabel(cell.date);
+    if(mode==="even-odd"){value=Number(sp.slice(-1))%2===0?"Chẵn":"Lẻ";}
+    else if(mode==="head"){value=sp.slice(-2,-1);}
+    else if(mode==="tail"){value=sp.slice(-1);}
+    else if(mode==="loto"){value=sp.slice(-2);}
+    else if(mode==="sum"){value=String(Number(sp.slice(-2, -1))+Number(sp.slice(-1)));}
+    const formatted=mode==="date"?`<span>${sp.slice(0,3)}</span><strong class="annual-last2">${sp.slice(-2)}</strong>`:String(value);
+    html+=`<td class="weekly-result${cell.weekend?" weekly-weekend":""}${separator}"><div class="weekly-value">${formatted}</div><small>${detail}</small></td>`;
+   });
+  });
+  html+='</tr>';
+ }
+ html+='</tbody></table>';
+ box.innerHTML=html;
+}
 async function renderMonthSpecialTable(){
  const box=document.getElementById("monthSpecialTable"),month=Number(document.getElementById("specialMonth").value);
  if(!box)return;
