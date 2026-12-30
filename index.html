@@ -684,7 +684,7 @@ async function renderSpecialSetStats(){
     const entry=byDate.get(date);
     if(!entry){html+='<td class="special-total-empty'+(weekend?" special-total-weekend":"")+'"></td>';continue;}
     const lastTwo=entry.sp.slice(-2),set=specialSetCode(lastTwo),shortDate=weeklyDateLabel(date);
-    html+='<td class="special-total-cell total-highlight-cell total-color-'+total+(weekend?" special-total-weekend":"")+'"><div class="special-total-number"><span>'+entry.sp.slice(0,3)+'</span><strong>'+lastTwo+'</strong></div><small>'+shortDate+'</small><div class="special-total-sum">Bộ: <strong>'+set+'</strong></div></td>';
+    html+='<td class="special-total-cell'+(weekend?" special-total-weekend":"")+'"><div class="special-total-number"><span>'+entry.sp.slice(0,3)+'</span><strong>'+lastTwo+'</strong></div><small>'+shortDate+'</small><div class="special-total-sum">Bộ: <strong>'+set+'</strong></div></td>';
    }
    html+="</tr>";
   }
@@ -733,7 +733,7 @@ async function renderSpecialTotal(){
     const lastTwo=entry.sp.slice(-2);
     const total=(Number(lastTwo[0])+Number(lastTwo[1]))%10;
     const shortDate=weeklyDateLabel(date);
-    html+='<td class="special-total-cell'+(weekend?" special-total-weekend":"")+'"><div class="special-total-number"><span>'+entry.sp.slice(0,3)+'</span><strong>'+lastTwo+'</strong></div><small>'+shortDate+'</small><div class="special-total-sum">Tổng: <strong class="total-highlight total-color-'+total+'">'+total+'</strong></div></td>';
+    html+='<td class="special-total-cell total-highlight-cell total-color-'+total+(weekend?" special-total-weekend":"")+'"><div class="special-total-number"><span>'+entry.sp.slice(0,3)+'</span><strong>'+lastTwo+'</strong></div><small>'+shortDate+'</small><div class="special-total-sum">Tổng: <strong class="total-highlight total-color-'+total+'">'+total+'</strong></div></td>';
    }
    html+="</tr>";
   }
