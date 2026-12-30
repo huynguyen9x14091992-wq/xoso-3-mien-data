@@ -336,7 +336,7 @@ async function loadData(){
   const [a,b]=await Promise.all([fetchCSV(region+".csv"),fetchCSV(region+"-2-digits.csv")]);
   const fr=parseCSV(a),dr=parseCSV(b);
   if(fr.length<2||dr.length<2)throw Error("CSV trống hoặc thiếu dòng dữ liệu");
-  fullHeaderCache=fr[0].map(x=>String(x).replace(/^\\uFEFF/,"").trim());
+  fullHeaderCache=fr[0].map(x=>String(x).replace(/^\uFEFF/,"").trim());
   digitHeaderCache=dr[0].map(x=>String(x).replace(/^\\uFEFF/,"").trim());
   const fi=colIndex(fullHeaderCache,["date","ngay","ngày"]),di=colIndex(digitHeaderCache,["date","ngay","ngày"]);
   fullData=fr.slice(1).filter(r=>{const d=rowDate(r,fullHeaderCache);return d&&(!from||d>=from)&&(!to||d<=to);});
