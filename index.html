@@ -174,7 +174,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <a href="#position-stats" onclick="selectPositionStat('position-mb')">Thống kê vị trí (MB)</a>
 <a href="#position-stats" onclick="selectPositionStat('multiple-mb')">Thống kê vị trí về nhiều lần (MB)</a>
 <a href="#position-stats" onclick="selectPositionStat('continuous-mb')">Thống kê vị trí lật liên tục (MB)</a>
-<a href="#position-stats" onclick="selectPositionStat('loto-gan-mb')">Lô gan Miền Bắc</a>
+<a href="#position-stats" onclick="selectPositionStat('loto-gan-mb')">Lô Gan</a>
 </div>
 </details>
 <details class="nav-dropdown">
@@ -343,7 +343,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 <a href="#position-stats" data-position-stat="position-mb" onclick="selectPositionStat('position-mb')"><span class="hot">HOT</span> Thống kê vị trí (MB)</a>
 <a href="#position-stats" data-position-stat="multiple-mb" onclick="selectPositionStat('multiple-mb')"><span class="hot">HOT</span> Thống kê vị trí về nhiều lần (MB)</a>
 <a href="#position-stats" data-position-stat="continuous-mb" onclick="selectPositionStat('continuous-mb')"><span class="hot">HOT</span> Thống kê vị trí lật liên tục (MB)</a>
-<a href="#position-stats" data-position-stat="loto-gan-mb" onclick="selectPositionStat('loto-gan-mb')">Lô gan Miền Bắc</a>
+<a href="#position-stats" data-position-stat="loto-gan-mb" onclick="selectPositionStat('loto-gan-mb')">Lô Gan</a>
 </nav>
 <div class="position-stat-content"><h4 id="positionStatTitle">Thống kê duy nhất (MB)</h4>
 <p id="positionStatStatus" class="small">Danh mục đã được tạo. Phần tính toán thống kê sẽ được bổ sung sau.</p>
@@ -414,7 +414,7 @@ function updateRegionSections(){
  const isNorth=document.getElementById("region").value==="xsmb";
  document.querySelectorAll('[data-region-only="xsmb"]').forEach(el=>{el.hidden=!isNorth;});
 }
-const positionStatNames={"unique-mb":"Thống kê duy nhất (MB)","position-mt":"Thống kê vị trí tại XSMT","position-mn":"Thống kê vị trí XSMN","position-mb":"Thống kê vị trí (MB)","multiple-mb":"Thống kê vị trí về nhiều lần (MB)","continuous-mb":"Thống kê vị trí lật liên tục (MB)","loto-gan-mb":"Lô gan Miền Bắc"};
+const positionStatNames={"unique-mb":"Thống kê duy nhất (MB)","position-mt":"Thống kê vị trí tại XSMT","position-mn":"Thống kê vị trí XSMN","position-mb":"Thống kê vị trí (MB)","multiple-mb":"Thống kê vị trí về nhiều lần (MB)","continuous-mb":"Thống kê vị trí lật liên tục (MB)","loto-gan-mb":"Lô Gan"};
 function selectPositionStat(key){
  const title=document.getElementById("positionStatTitle"),status=document.getElementById("positionStatStatus"),panel=document.getElementById("lotoGanPanel");
  if(!positionStatNames[key]||!title||!status)return;
