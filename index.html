@@ -144,7 +144,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 .special-total-sum strong{color:#bd252b;font-size:14px}
 @media(max-width:700px){.special-total-date-controls{grid-template-columns:45px 1fr;gap:8px;margin-left:0;margin-right:0}.special-total-table{min-width:650px}}
 
-.regional-date-tabs{display:flex;gap:4px;overflow-x:auto;margin:4px 0 0;background:var(--nav);padding:0 4px;white-space:nowrap}.regional-date-tabs button{margin:0;border:0;border-radius:7px 7px 0 0;background:var(--nav);padding:9px 13px}.regional-date-tabs button.active{background:var(--red)}.regional-date-tabs button:disabled{opacity:.45;cursor:default}.regional-results-title{background:var(--red);color:#fff;text-align:center;font-weight:700;padding:9px;margin-bottom:0}.regional-results-scroll{overflow:auto;border:2px solid #89939a}.regional-results-table{width:100%;min-width:560px;table-layout:fixed}.regional-results-table th,.regional-results-table td{border:1px solid #d5dde3;padding:5px 8px;background:#fff}.regional-results-table th{background:#dceef7}.regional-results-table th:first-child,.regional-results-table td:first-child{width:78px}.regional-results-table .regional-prize{font-size:13px;color:var(--nav);font-weight:600}.regional-results-table .regional-special{color:#f00;font-weight:700}.regional-number{display:block;font-size:clamp(16px,2.2vw,24px);line-height:1.42;font-weight:700;color:#252b35;white-space:nowrap}.regional-special .regional-number{color:#f00}.regional-display-mode{display:flex;justify-content:flex-end;gap:14px;padding:8px;background:#eceeef}.regional-display-mode label{display:inline-flex;align-items:center;gap:3px;cursor:pointer}.regional-display-mode input{accent-color:#e3483a;margin:0}@media(max-width:700px){.regional-results-table{min-width:480px}.regional-date-tabs button{padding:9px 10px;font-size:12px}.regional-display-mode{justify-content:flex-start}}</style></head><body>
+.regional-date-tabs{display:flex;gap:4px;overflow-x:auto;margin:4px 0 0;background:var(--nav);padding:0 4px;white-space:nowrap}.regional-date-tabs button{margin:0;border:0;border-radius:7px 7px 0 0;background:var(--nav);padding:9px 13px}.regional-date-tabs button.active{background:var(--red)}.regional-date-tabs button:disabled{opacity:.45;cursor:default}.regional-results-title{background:var(--red);color:#fff;text-align:center;font-weight:700;padding:9px;margin-bottom:0}.regional-results-scroll{overflow:auto;border:2px solid #89939a}.regional-results-table{width:100%;min-width:560px;table-layout:fixed}.regional-results-table th,.regional-results-table td{border:1px solid #d5dde3;padding:5px 8px;background:#fff}.regional-results-table th{background:#dceef7}.regional-results-table th:first-child,.regional-results-table td:first-child{width:78px}.regional-results-table .regional-prize{font-size:13px;color:var(--nav);font-weight:600}.regional-results-table .regional-special{color:#f00;font-weight:700}.regional-number{display:block;font-size:clamp(16px,2.2vw,24px);line-height:1.42;font-weight:700;color:#252b35;white-space:nowrap}.regional-special .regional-number{color:#f00}.regional-display-mode{display:flex;justify-content:flex-end;gap:14px;padding:8px;background:#eceeef}.regional-display-mode label{display:inline-flex;align-items:center;gap:3px;cursor:pointer}.regional-display-mode input{accent-color:#e3483a;margin:0}@media(max-width:700px){.regional-results-table{min-width:480px}.regional-date-tabs button{padding:9px 10px;font-size:12px}.regional-display-mode{justify-content:flex-start}}#regionalDateTabs[hidden],#regionalDisplayMode[hidden],#detailDateControls[hidden]{display:none!important}</style></head><body>
 <header id="site-top"><h1>LOTTERY ANALYTICS</h1><p>Thống kê xổ số 3 miền</p></header><nav class="main-nav" aria-label="Điều hướng thống kê">
 <a class="nav-home" href="#site-top">TRANG CHỦ</a>
 <details class="nav-dropdown">
@@ -277,7 +277,7 @@ tr:nth-child(even) td{background:#f5f9fb}
 // Normalize CSV prize column headers into prize groups and display labels.
 // Handles common header styles: special, prize1, prize2_1, GDB, G1, etc.
 function prizeGroup(header){
- const h=String(header||"").trim().toLowerCase().replace(/[\\s-]+/g,"_");
+ const h=String(header||"").trim().toLowerCase().replace(/[\s-]+/g,"_");
  if(["special","db","dacbiet","đặc_biệt","gdb"].includes(h)||h.includes("special"))return "special";
  let m=h.match(/^(?:prize|g|giải_?)([1-8])(?:_|$)/);
  if(m)return "prize"+m[1];
@@ -315,7 +315,7 @@ async function fetchCSV(file){
  return t;
 }
 function colIndex(headers,names){
- const norm=s=>String(s||"").trim().toLowerCase().replace(/[\\s_-]+/g,"");
+ const norm=s=>String(s||"").trim().toLowerCase().replace(/[\s_-]+/g,"");
  for(const name of names){const i=headers.findIndex(h=>norm(h)===norm(name));if(i>=0)return i;}
  return -1;
 }
