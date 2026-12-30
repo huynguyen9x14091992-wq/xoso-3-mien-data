@@ -290,10 +290,12 @@ def fetch_lottery(region, dates, force=False):
 
     archive_covered_dates = set()
     if region == "MB":
+        dates_before_archive = set(existing_dates)
         archive_covered_dates = load_xsmb_archive(
             lottery, dates, force=force
         )
         existing_dates = get_existing_dates(lottery)
+        fetched_count += len(existing_dates - dates_before_archive)
 
     vn_today = datetime.now(
         ZoneInfo("Asia/Ho_Chi_Minh")
