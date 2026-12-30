@@ -379,7 +379,7 @@ function updateRegionSections(){
  const isNorth=document.getElementById("region").value==="xsmb";
  document.querySelectorAll('[data-region-only="xsmb"]').forEach(el=>{el.hidden=!isNorth;});
 }
-async const forumCategories={support:"Hỗ trợ",numbers:"Tạo dàn số",hot:"Số nóng",live:"Web Live",xs247:"XS247",kubet:"Kubet - Thabet",experts:"Bản tin cao thủ"};
+const forumCategories={support:"Hỗ trợ",numbers:"Tạo dàn số",hot:"Số nóng",live:"Web Live",xs247:"XS247",kubet:"Kubet - Thabet",experts:"Bản tin cao thủ"};
 function selectForumCategory(key){
  const title=document.getElementById("forumCategoryTitle"),message=document.getElementById("forumCategoryMessage");
  if(!forumCategories[key]||!title||!message)return;
@@ -387,7 +387,7 @@ function selectForumCategory(key){
  message.textContent="Danh mục đã được tạo. Chưa có chủ đề nào.";
  document.querySelectorAll(".forum-categories a").forEach(a=>a.classList.toggle("active",a.dataset.forumCategory===key));
 }
-function selectRegion(region){
+async function selectRegion(region){
  const select=document.getElementById("region");
  select.value=region;
  const panel=document.getElementById("data-panel");
