@@ -10,6 +10,8 @@ on:
       - main
     paths:
       - ".github/workflows/update-xsmb-daily.yml"
+      - "vietnam-lottery-main/src/fetch.py"
+      - "vietnam-lottery-main/src/lotterymb.py"
 
 permissions:
   contents: write
