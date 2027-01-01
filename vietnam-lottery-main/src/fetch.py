@@ -299,18 +299,20 @@ def fetch_lottery(region, dates, force=False):
         # an output rebuild whenever it covers requested dates.
         fetched_count += len(archive_covered_dates)
 
-    vn_today = datetime.now(
-        ZoneInfo("Asia/Ho_Chi_Minh")
-    ).date()
+    vn_now = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh"))
+    vn_today = vn_now.date()
 
-    # The archive is normally current through the last completed draw.
-    # Avoid treating today's unpublished placeholders ("...") as a failed
-    # historical fetch; the next run will pick the result up from the archive.
+    # The archive can lag behind the live results. After the draw, fall
+    # back to the HTML scraper for any date the archive has not covered.
+    # Before the draw, leave today's placeholders for the next run.
     pending_today_dates = {
         d for d in dates
         if region == "MB"
-        and d >= vn_today
         and d not in archive_covered_dates
+        and (
+            d > vn_today
+            or (d == vn_today and (vn_now.hour, vn_now.minute) < (18, 35))
+        )
     }
 
     # Ngày cuối cùng trong đợt chạy được tải lại
@@ -321,7 +323,7 @@ def fetch_lottery(region, dates, force=False):
 
         if current_date in pending_today_dates:
             logger.info(
-                "Kết quả XSMB ngày %s chưa được archive công bố; "
+                "Chưa đến giờ lấy kết quả XSMB ngày %s; "
                 "bỏ qua cho đến lần chạy sau.",
                 current_date
             )
